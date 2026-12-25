@@ -1,0 +1,92 @@
+// Package i18n translates public errors at the desktop and MCP boundaries.
+package i18n
+
+type publicError struct {
+	message string
+	cause   error
+}
+
+func (e *publicError) Error() string { return e.message }
+func (e *publicError) Unwrap() error { return e.cause }
+
+// Translate only displays exact, approved messages. Driver and system errors
+// may contain passwords, SQL or local paths. Preserve those causes for errors.Is,
+// but never interpolate them into a response, even in the default language.
+func Translate(locale string, err error) error {
+	if err == nil {
+		return nil
+	}
+	zh := err.Error()
+	en, ok := english[zh]
+	if !ok {
+		zh = "操作失败，请检查设置后重试"
+		en = "Operation failed. Check your settings and try again."
+	}
+	if locale == "en" {
+		return &publicError{en, err}
+	}
+	return &publicError{zh, err}
+}
+
+var english = map[string]string{
+	"本地 MCP 检测失败，请检查程序位置和执行权限": "Local MCP check failed. Check the app location and execution permissions.",
+	// Connection editor
+	"仅支持 MySQL 和 PostgreSQL": "Only MySQL and PostgreSQL are supported.",
+	"请输入有效的连接名称、主机、用户名和数据库名，首尾不能包含空格": "Enter a connection name, host, username and database name without leading or trailing spaces.",
+	"连接名称最长 64 个字符":                  "Use 64 characters or fewer for the connection name.",
+	"主机只能填写域名或 IP 地址，端口请单独填写":        "Enter a hostname or IP address only. Enter the port separately.",
+	"端口范围为 1–65535":                  "Enter a port between 1 and 65535.",
+	"超时范围为 1–120 秒，行数限制为 1–5000":     "Set a timeout of 1–120 seconds and a row limit of 1–5000.",
+	"密码不能包含空字符或超过 2048 字节":           "Passwords cannot contain null characters or exceed 2048 bytes.",
+	"请输入数据库密码":                       "Enter the database password.",
+	"该连接名称已存在，请换一个名称":                "A connection with this name already exists. Choose a different name.",
+	"更改主机、端口、类型、用户名或关闭 TLS 后请重新输入密码": "Re-enter the password after changing the host, port, engine or username, or disabling TLS.",
+
+	// Local storage and credentials
+	"无效的语言选项":                      "Invalid language selection.",
+	"无法保存语言设置，请稍后重试":               "Cannot save your language preference. Try again later.",
+	"连接不存在或未开放给 AI，请在桌面端检查":        "This connection is unavailable or disabled for AI. Check the desktop app.",
+	"本地配置读写失败，请检查目录权限或稍后重试":        "Cannot access local settings. Check folder permissions or try again later.",
+	"连接信息与系统凭据不匹配，请重新输入密码并保存":      "The connection no longer matches the stored credentials. Re-enter the password and save.",
+	"系统凭据与本地配置未同步，请重新输入密码并保存":      "Stored credentials and local settings are out of sync. Re-enter the password and save.",
+	"未找到密码，请在桌面端重新输入并保存":           "No saved password found. Re-enter it in the desktop app and save.",
+	"无法访问系统凭据库，请解锁钥匙串或启动系统凭据服务后重试": "Cannot access the system credential store. Unlock the keychain or start the credential service and try again.",
+
+	// MCP client configuration
+	"配置中已有不同的 db_bridge 服务，请检查原配置": "A different db_bridge server is already configured. Review the existing settings.",
+	"配置文件格式不支持或已损坏，未作修改":           "The configuration file is unsupported or damaged. No changes were made.",
+	"无法安全访问配置文件，请检查文件权限、大小和符号链接":   "Cannot safely open the configuration file. Check its permissions, size and symbolic links.",
+	"无法保存配置，请检查目录权限和磁盘空间":          "Cannot save the configuration. Check folder permissions and available disk space.",
+	"请从本机固定路径启动 DB Bridge":         "Launch DB Bridge from a permanent location on this computer.",
+	"此客户端仅支持复制配置或尚未支持":             "Automatic setup is unavailable for this client. Copy the configuration if available.",
+	"配置文件已变化，请刷新后再试":               "The configuration file has changed. Refresh and try again.",
+	"当前并发请求过多，请稍后再试":               "Too many requests are running. Try again shortly.",
+
+	// Query policy
+	"表名或模式名无效":  "Invalid table or schema name.",
+	"请指定表名":     "Enter a table name.",
+	"不支持的数据库操作": "Unsupported database operation.",
+	"只支持单条 SQL，请移除注释、转义反斜杠、变量或多余分号":  "Send a single SQL statement without comments, backslash escapes, variables or extra semicolons.",
+	"该 SQL 包含不允许的操作或函数，请使用普通查询":      "This SQL statement uses a restricted operation or function. Try a simpler query.",
+	"只读模式仅允许 SELECT 查询":              "Read-only mode only allows SELECT queries.",
+	"SQL 必须是有效的 UTF-8，长度不超过 100 KiB": "SQL must be valid UTF-8 and no larger than 100 KiB.",
+
+	// Driver errors and results
+	"此连接未开放给 AI":                    "AI access is disabled for this connection.",
+	"提交未确认，请核对数据后再操作，勿自动重试":         "Commit status unknown. Verify the data before proceeding. Do not retry automatically.",
+	"连接信息无效，请检查主机、端口、数据库、账号和密码":     "Invalid connection settings. Check the host, port, database, username and password.",
+	"为防止连接被重定向，请移除进程环境中的 PGSERVICE": "Unset PGSERVICE in the process environment to prevent connection redirection.",
+	"请求已取消":   "Request canceled.",
+	"连接或查询超时": "The connection or query timed out.",
+	"TLS 验证失败，请检查服务端证书、主机名和系统信任设置": "TLS verification failed. Check the server certificate, hostname and system trust settings.",
+	"无法连接数据库，请检查地址、端口及网络":          "Cannot connect to the database. Check the host, port and network.",
+	"认证失败，请检查账号、密码和数据库访问策略":        "Authentication failed. Check the username, password and database access policy.",
+	"目标数据库不存在或不可访问":                "The database does not exist or is inaccessible.",
+	"权限不足或数据库只读":                   "Insufficient permissions or the database is read-only.",
+	"找不到表或视图，请先列出可用表并检查模式名":        "Table or view not found. List the available tables and check the schema name.",
+	"找不到字段，请先查看表结构":                "Column not found. Check the table definition.",
+	"SQL 语法错误，请检查数据库方言":            "SQL syntax error. Check the database dialect.",
+	"查询超时或已取消":                     "The query timed out or was canceled.",
+	"写入违反数据约束":                     "The write violates a data constraint.",
+	"数据库操作失败，请检查连接、TLS 设置、权限和 SQL": "Database operation failed. Check the connection, TLS settings, permissions and SQL.",
+}
