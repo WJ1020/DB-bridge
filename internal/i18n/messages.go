@@ -48,6 +48,24 @@ var english = map[string]string{
 	"该连接名称已存在，请换一个名称":                "A connection with this name already exists. Choose a different name.",
 	"更改主机、端口、类型、用户名或关闭 TLS 后请重新输入密码": "Re-enter the password after changing the host, port, engine or username, or disabling TLS.",
 
+	// SSH transport and local key files
+	"请输入有效的 SSH 主机和端口":                      "Enter a valid SSH host and port.",
+	"请输入有效的 SSH 用户名":                        "Enter a valid SSH username.",
+	"请选择本机 SSH 私钥文件或输入绝对路径":                 "Choose a local SSH private key or enter its absolute path.",
+	"使用 SSH 密码登录时请清空私钥路径":                   "Clear the private key path to use SSH password authentication.",
+	"请选择 SSH 私钥或密码登录":                       "Select SSH private key or password authentication.",
+	"请核对并确认 SSH 主机的 SHA256 指纹":              "Verify and confirm the SSH host’s SHA256 fingerprint.",
+	"请输入 SSH 密码":                            "Enter the SSH password.",
+	"更改 SSH 设置后请重新输入数据库密码":                  "Re-enter the database password after changing SSH settings.",
+	"SSH 密码或私钥口令不能包含空字符或超过 2048 字节":         "The SSH password or passphrase cannot contain null characters or exceed 2048 bytes.",
+	"数据库密码与 SSH 凭据合计过长，无法保存到 Windows 凭据管理器": "The combined credentials are too large for Windows Credential Manager.",
+	"无法连接 SSH 服务器，请检查地址、端口及网络":              "Cannot reach the SSH server. Check the host, port and network.",
+	"无法读取 SSH 私钥，请选择不超过 1 MB 的普通文件":         "Cannot read the SSH private key. Choose a regular file up to 1 MB.",
+	"SSH 私钥格式不受支持或口令不正确":                    "Unsupported SSH key format or incorrect passphrase.",
+	"SSH 主机密钥指纹不匹配，请核实服务器身份":                "SSH host key mismatch. Verify the server’s identity.",
+	"SSH 认证失败，请检查用户名、密码或私钥":                 "SSH authentication failed. Check the username, password or private key.",
+	"SSH 转发失败，请检查数据库地址、端口及转发权限":             "SSH forwarding failed. Check the database address, port and forwarding permissions.",
+
 	// Local storage and credentials
 	"无效的语言选项":                      "Invalid language selection.",
 	"无法保存语言设置，请稍后重试":               "Cannot save your language preference. Try again later.",

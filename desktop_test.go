@@ -20,7 +20,7 @@ import (
 // arbitrary command execution or generic file access is bound to JavaScript.
 func TestDesktopBindings(t *testing.T) {
 	typ := reflect.TypeOf(&App{})
-	names := []string{"Clients", "CopyText", "DeleteConnection", "Language", "ListActivity", "ListConnections", "SaveConnection", "SetClient", "SetLanguage", "TestConnection", "TestMCP"}
+	names := []string{"ChooseSSHKey", "Clients", "CopyText", "DeleteConnection", "Language", "ListActivity", "ListConnections", "SSHHostFingerprint", "SaveConnection", "SetClient", "SetLanguage", "TestConnection", "TestMCP"}
 	if typ.NumMethod() != len(names) {
 		t.Fatal("review new desktop bindings")
 	}
@@ -41,10 +41,13 @@ func TestDesktopBindings(t *testing.T) {
 	if got, err := app.ListActivity(); err != nil || len(got) != 0 {
 		t.Fatal(err)
 	}
-	if _, err := app.SaveConnection(model.Connection{}, ""); err == nil {
+	if _, err := app.SSHHostFingerprint("invalid:host", 22); err == nil {
+		t.Fatal("invalid SSH address")
+	}
+	if _, err := app.SaveConnection(model.Connection{}, "", ""); err == nil {
 		t.Fatal("empty profile")
 	}
-	if err := app.TestConnection(model.Connection{}, ""); err == nil {
+	if err := app.TestConnection(model.Connection{}, "", ""); err == nil {
 		t.Fatal("empty profile")
 	}
 	if err := app.DeleteConnection("absent"); err == nil {

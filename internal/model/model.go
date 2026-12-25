@@ -27,6 +27,7 @@ type Connection struct {
 	// Leave the legacy database field and serialized single-database profiles
 	// intact. Their exact JSON is bound to the entry in the OS credential store.
 	AdditionalDatabases []string `json:"additionalDatabases,omitempty"`
+	SSH                 *SSH     `json:"ssh,omitempty"`
 }
 
 type Activity struct {
@@ -64,6 +65,9 @@ func (c Connection) Validate() error {
 	if c.Timeout < 1 || c.Timeout > 120 || c.MaxRows < 1 || c.MaxRows > 5000 {
 		return errors.New("超时范围为 1–120 秒，行数限制为 1–5000")
 	}
+	if c.SSH != nil {
+		return c.SSH.Validate()
+	}
 	return nil
 }
 
@@ -96,5 +100,5 @@ func (c Connection) validateDatabases() error {
 }
 
 func (c Connection) SameTarget(other Connection) bool {
-	return c.Host == other.Host && c.Port == other.Port && c.Engine == other.Engine && c.User == other.User && (!other.TLS || c.TLS)
+	return c.Host == other.Host && c.Port == other.Port && c.Engine == other.Engine && c.User == other.User && (!other.TLS || c.TLS) && c.SameSSH(other)
 }

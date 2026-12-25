@@ -139,7 +139,7 @@ func TestIntegration(t *testing.T) {
 		return
 	}
 	// Opt-in fixture with an isolated, random table on the disposable instance.
-	testDB, err := open(c, pw, 5*time.Second)
+	testDB, err := open(c, pw, 5*time.Second, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

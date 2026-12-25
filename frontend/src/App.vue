@@ -37,7 +37,7 @@ const filtered = computed(() => {
   const key = search.value.trim().toLowerCase()
   if (!key) return items.value
   return items.value.filter(c => [
-    c.name, c.host, engineName(c.engine), c.database || t('allDatabases'), ...(c.additionalDatabases || [])
+    c.name, c.host, c.ssh?.host || '', engineName(c.engine), c.database || t('allDatabases'), ...(c.additionalDatabases || [])
   ].some(value => value.toLowerCase().includes(key)))
 })
 
@@ -196,6 +196,7 @@ onUnmounted(() => { clearTimeout(timer); window.removeEventListener('keydown', k
               <div :class="['tile', c.engine]"><Database/></div>
               <div class="details">
                 <div class="inline"><strong :title="c.name">{{ c.name }}</strong>
+                  <span v-if="c.ssh" class="ssh-badge" :title="t('sshThrough', c.ssh.host, c.ssh.port)">SSH</span>
                   <span v-if="!c.tls" class="warn" :title="t('tlsOff')">{{ t('noTls') }}</span>
                 </div>
                 <p :title="c.host + ':' + c.port + ' / ' + databaseLabel(c)">{{ engineName(c.engine) }} · {{ c.host }}:{{ c.port }} / {{ databaseLabel(c) }}</p>
@@ -204,7 +205,7 @@ onUnmounted(() => { clearTimeout(timer); window.removeEventListener('keydown', k
                 {{ !c.enabled ? t('disabled') : c.readOnly ? t('aiRead') : t('aiWrite') }}
               </span>
               <button class="icon" :title="t('test')" :aria-label="t('test') + ' ' + c.name" :disabled="!!busy"
-                @click="invoke(c.id, () => call('TestConnection', c, ''), t('connected', c.name))">
+                @click="invoke(c.id, () => call('TestConnection', c, '', ''), t('connected', c.name))">
                 <LoaderCircle v-if="busy===c.id" class="spin"/><PlugZap v-else/>
               </button>
               <button class="icon" :title="t('edit')" :aria-label="t('edit') + ' ' + c.name" :disabled="!!busy" @click="edit(c)"><Pencil/></button>

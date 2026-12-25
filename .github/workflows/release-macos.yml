@@ -3,7 +3,7 @@ name: Release macOS
 # Publish only the reviewed Mac release. A regular branch push never uploads files.
 on:
   push:
-    tags: ['v0.1.0']
+    tags: ['v0.2.0']
 
 permissions:
   contents: read

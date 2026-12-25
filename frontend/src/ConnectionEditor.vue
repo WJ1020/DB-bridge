@@ -1,14 +1,18 @@
 <script setup>
 import { t } from './i18n'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { CheckCircle2, CircleAlert, LockKeyhole, PlugZap, X } from 'lucide-vue-next'
 import { call, message } from './api'
 import { formatDatabases, parseDatabases } from './databases'
+import { useSSH } from './ssh'
+import SSHSettings from './SSHSettings.vue'
 
 const props = defineProps({ connection: Object })
 const emit = defineEmits(['close', 'saved'])
 const original = props.connection
-const form = reactive({ ...original })
+const { ssh, ...fields } = original
+const form = reactive(fields)
+const tunnel = useSSH(ssh)
 const databaseField = ref(null)
 const databaseText = ref(formatDatabases(original))
 const databases = computed(() => parseDatabases(databaseText.value))
@@ -25,15 +29,28 @@ const pending = ref('')
 const feedback = ref('')
 const success = ref(false)
 const consent = ref(false)
-const needsPassword = computed(() => !original.id || (original.tls && !form.tls) ||
+const needsPassword = computed(() => !original.id || tunnel.changed || (original.tls && !form.tls) ||
   ['engine', 'user', 'port', 'host'].some(k => form[k] !== original[k]))
 const writeAccess = computed(() => form.enabled && !form.readOnly)
+watch(() => tunnel.config, () => {
+  password.value = ''
+  feedback.value = ''
+  consent.value = false
+}, { deep: true, flush: 'sync' })
+function sshPending(action) {
+  if (action) {
+    feedback.value = ''
+    success.value = false
+  }
+  pending.value = action
+}
 function engineChanged() {
   if ([3306, 5432].includes(form.port)) form.port = form.engine === 'mysql' ? 3306 : 5432
 }
 function close() {
   if (pending.value) return
   password.value = ''
+  tunnel.secret = ''
   dialog.value.close()
   emit('close')
 }
@@ -47,10 +64,10 @@ async function run(action) {
     invalid.focus()
     feedback.value = invalid.type === 'number'
       ? t('range', invalid.min, invalid.max)
-      : t('required')
+      : t(invalid.id === 'ssh-fingerprint' ? 'sshManual' : 'required')
     return
   }
-  if (!form.name || !form.host || !form.user) {
+  if (!form.name || !form.host || !form.user || (tunnel.config && (!tunnel.config.host || !tunnel.config.user))) {
     feedback.value = t('blank')
     return
   }
@@ -62,16 +79,17 @@ async function run(action) {
     feedback.value = t('mustConfirm')
     return
   }
-  const connection = { ...form, ...databases.value }
+  const connection = { ...form, ...databases.value, ssh: tunnel.config ? { ...tunnel.config } : null }
   pending.value = action
   try {
     if (action === 'test') {
-      await call('TestConnection', connection, password.value)
+      await call('TestConnection', connection, password.value, tunnel.secret)
       success.value = true
       feedback.value = t('tested')
     } else {
-      await call('SaveConnection', connection, password.value)
+      await call('SaveConnection', connection, password.value, tunnel.secret)
       password.value = ''
+      tunnel.secret = ''
       dialog.value.close()
       emit('saved')
     }
@@ -98,8 +116,11 @@ onMounted(() => dialog.value.showModal())
             </select>
           </label>
         </div>
+        <SSHSettings :tunnel="tunnel" :pending="pending" :editing="!!original.id"
+          @pending="sshPending" @error="feedback = $event" />
+        <p v-if="tunnel.config" class="hint">{{ t('sshTarget') }}</p>
         <div class="form-row host">
-          <label>{{ t('host') }}<input v-model.trim="form.host" required :placeholder="t('hostname')" spellcheck="false" /></label>
+          <label>{{ t(tunnel.config ? 'databaseHost' : 'host') }}<input v-model.trim="form.host" required :placeholder="t('hostname')" spellcheck="false" /></label>
           <label>{{ t('port') }}<input v-model.number="form.port" type="number" required min="1" max="65535" /></label>
         </div>
         <div class="database-field">
@@ -111,8 +132,8 @@ onMounted(() => dialog.value.showModal())
           <p id="database-hint" class="hint" :class="{error: databases.error}">{{ databaseHint }}</p>
         </div>
         <div class="form-row">
-          <label>{{ t('user') }}<input v-model.trim="form.user" required :placeholder="t('userHint')" spellcheck="false" /></label>
-          <label>{{ t('password') }}<input v-model="password" type="password" autocomplete="new-password" :required="needsPassword"
+          <label>{{ t(tunnel.config ? 'userHint' : 'user') }}<input v-model.trim="form.user" required :placeholder="t('userHint')" spellcheck="false" /></label>
+          <label>{{ t(tunnel.config ? 'passwordHint' : 'password') }}<input v-model="password" type="password" autocomplete="new-password" :required="needsPassword"
             :placeholder="needsPassword ? (original.id ? t('reenter') : t('passwordHint')) : t('keep')" /></label>
         </div>
         <div class="split">

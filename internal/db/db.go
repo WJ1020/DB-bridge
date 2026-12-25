@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"dbbridge/internal/model"
+	"dbbridge/internal/tunnel"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
@@ -39,6 +40,11 @@ func Run(ctx context.Context, c model.Connection, password, tool, query, schema,
 
 // RunOn keeps the saved profile separate from each request's chosen database.
 func RunOn(ctx context.Context, c model.Connection, password, tool, database, query, schema, table string) (Result, error) {
+	return RunWithCredentials(ctx, c, model.Credentials{Password: password}, tool, database, query, schema, table)
+}
+
+// RunWithCredentials opens SSH only after checking authorization, target and SQL.
+func RunWithCredentials(ctx context.Context, c model.Connection, creds model.Credentials, tool, database, query, schema, table string) (Result, error) {
 	if !c.Enabled {
 		return Result{}, errors.New("此连接未开放给 AI")
 	}
@@ -56,27 +62,52 @@ func RunOn(ctx context.Context, c model.Connection, password, tool, database, qu
 	if err != nil {
 		return Result{}, err
 	}
+	discover := tool == "list_databases" && c.Engine == "postgres" && database == ""
+	return runTargets(ctx, c, creds, names, s, discover)
+}
 
+// A request and its deadline span all PostgreSQL discovery attempts or the
+// desktop connection test. Each database gets a separate driver connection
+// over the same authenticated SSH session, never reused by another request.
+func runTargets(ctx context.Context, c model.Connection, creds model.Credentials, names []string, s statement, discover bool) (Result, error) {
+	if len(names) == 0 || (s.write && len(names) != 1) {
+		return Result{}, errScope
+	}
+	if creds.Password == "" || strings.ContainsRune(creds.Password, 0) {
+		return Result{}, errBadConfig
+	}
 	timeout := time.Duration(c.Timeout) * time.Second
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	discover := tool == "list_databases" && c.Engine == "postgres" && database == ""
+	var link *tunnel.Tunnel
+	var err error
+	if c.SSH != nil {
+		link, err = tunnel.Open(ctx, *c.SSH, creds.SSHSecret, net.JoinHostPort(c.Host, strconv.Itoa(c.Port)))
+		if err != nil {
+			return Result{}, err
+		}
+		defer link.Close()
+	}
+	var result Result
 	for _, name := range names {
 		target := c
 		target.Database, target.AdditionalDatabases = name, nil
-		result, err := runStatement(ctx, cancel, target, password, s, timeout, discover)
-		if err != errDiscovery {
-			return result, err
+		result, err = runStatement(ctx, cancel, target, creds.Password, link, s, timeout, discover)
+		if discover && err == errDiscovery {
+			continue
+		}
+		if err != nil || discover {
+			break
 		}
 	}
-	if len(c.Databases()) > 0 {
+	if err == errDiscovery && len(c.Databases()) > 0 {
 		return Result{}, errors.New("目标数据库不存在或不可访问")
 	}
-	return Result{}, errDiscovery
+	return result, err
 }
 
-func runStatement(ctx context.Context, cancel context.CancelFunc, c model.Connection, password string, s statement, timeout time.Duration, discover bool) (Result, error) {
-	conn, err := open(c, password, timeout)
+func runStatement(ctx context.Context, cancel context.CancelFunc, c model.Connection, password string, link *tunnel.Tunnel, s statement, timeout time.Duration, discover bool) (Result, error) {
+	conn, err := open(c, password, timeout, link)
 	if err != nil {
 		return Result{}, err
 	}
@@ -130,10 +161,11 @@ func runStatement(ctx context.Context, cancel context.CancelFunc, c model.Connec
 	return result, nil
 }
 
-func open(c model.Connection, password string, timeout time.Duration) (*sql.DB, error) {
-	badConfig := errors.New("连接信息无效，请检查主机、端口、数据库、账号和密码")
-	if password == "" || strings.ContainsRune(password, 0) {
-		return nil, badConfig
+var errBadConfig = errors.New("连接信息无效，请检查主机、端口、数据库、账号和密码")
+
+func open(c model.Connection, password string, timeout time.Duration, link *tunnel.Tunnel) (*sql.DB, error) {
+	if (c.SSH != nil) != (link != nil) {
+		return nil, errBadConfig
 	}
 	var secure *tls.Config
 	if c.TLS {
@@ -144,6 +176,9 @@ func open(c model.Connection, password string, timeout time.Duration) (*sql.DB, 
 		cfg := mysql.NewConfig()
 		cfg.Net = "tcp"
 		cfg.Addr = net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+		if link != nil {
+			cfg.DialFunc = link.DialContext
+		}
 		cfg.User, cfg.Passwd, cfg.DBName = c.User, password, c.Database
 		cfg.Timeout, cfg.ReadTimeout, cfg.WriteTimeout = timeout, timeout, timeout
 		cfg.TLS = secure
@@ -151,11 +186,11 @@ func open(c model.Connection, password string, timeout time.Duration) (*sql.DB, 
 		cfg.MultiStatements = false
 		cfg.AllowAllFiles = false
 		if err := cfg.Apply(mysql.Charset("utf8mb4", "")); err != nil {
-			return nil, badConfig
+			return nil, errBadConfig
 		}
 		connector, err := mysql.NewConnector(cfg)
 		if err != nil {
-			return nil, badConfig
+			return nil, errBadConfig
 		}
 		return sql.OpenDB(connector), nil
 	case "postgres":
@@ -167,9 +202,17 @@ func open(c model.Connection, password string, timeout time.Duration) (*sql.DB, 
 		}
 		cfg, err := pgx.ParseConfig("host=localhost port=5432 user=unused password=unused dbname=unused sslmode=disable sslcertmode=disable sslnegotiation=postgres target_session_attrs=any connect_timeout=0")
 		if err != nil {
-			return nil, badConfig
+			return nil, errBadConfig
 		}
 		cfg.Host, cfg.Port, cfg.User, cfg.Database, cfg.Password = c.Host, uint16(c.Port), c.User, c.Database, password
+		if link != nil {
+			// Leave internal DNS to the jump host and validate the database
+			// certificate against its original name, not the SSH endpoint.
+			cfg.LookupFunc = func(_ context.Context, host string) ([]string, error) {
+				return []string{host}, nil
+			}
+			cfg.DialFunc = link.DialContext
+		}
 		cfg.TLSConfig, cfg.Fallbacks, cfg.ConnectTimeout = secure, nil, timeout
 		cfg.MaxProtocolMessageBodyLen = 16 << 20
 		cfg.RuntimeParams = map[string]string{
@@ -260,6 +303,8 @@ func safeError(ctx context.Context, err error) error {
 		return errors.New("请求已取消")
 	case errors.Is(ctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded):
 		return errors.New("连接或查询超时")
+	case errors.Is(err, tunnel.ErrForward):
+		return tunnel.ErrForward
 	case errors.As(err, &ssl) || errors.Is(err, mysql.ErrNoTLS):
 		return errors.New("TLS 验证失败，请检查服务端证书、主机名和系统信任设置")
 	case errors.As(err, &pg):

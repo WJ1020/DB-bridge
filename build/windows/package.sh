@@ -2,7 +2,7 @@
 # Run with Bash or Git Bash and go-winres v0.3.3 on PATH.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-go-winres simply --icon build/appicon.ico --manifest gui --arch amd64,arm64 --product-name "DB Bridge" --product-version 0.1.0 --file-version 0.1.0 --file-description "DB Bridge desktop and MCP service" --original-filename db-bridge.exe
+go-winres simply --icon build/appicon.ico --manifest gui --arch amd64,arm64 --product-name "DB Bridge" --product-version 0.2.0 --file-version 0.2.0 --file-description "DB Bridge desktop and MCP service" --original-filename db-bridge.exe
 for arch in amd64 arm64; do
     echo "Building Windows $arch"
     mkdir -p "dist/windows-$arch"

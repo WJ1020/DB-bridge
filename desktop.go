@@ -13,6 +13,7 @@ import (
 	"dbbridge/internal/native"
 	"dbbridge/internal/server"
 	"dbbridge/internal/store"
+	"dbbridge/internal/tunnel"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
@@ -57,20 +58,36 @@ func (a *App) SetLanguage(preference string) (i18n.Language, error) {
 }
 
 func (a *App) ListConnections() ([]model.Connection, error) { return a.repo.List() }
-func (a *App) SaveConnection(c model.Connection, password string) (model.Connection, error) {
-	return a.repo.Save(c, password)
+func (a *App) SaveConnection(c model.Connection, password, sshSecret string) (model.Connection, error) {
+	return a.repo.SaveCredentials(c, model.Credentials{Password: password, SSHSecret: sshSecret})
 }
 func (a *App) DeleteConnection(id string) error { return a.repo.Delete(id) }
-func (a *App) TestConnection(c model.Connection, password string) error {
+func (a *App) TestConnection(c model.Connection, password, sshSecret string) error {
 	start := time.Now()
-	pw, err := a.repo.ForTest(c, password)
+	creds, err := a.repo.CredentialsForTest(c, model.Credentials{Password: password, SSHSecret: sshSecret})
 	if err != nil {
 		return err
 	}
-	err = db.Test(a.ctx, c, pw)
+	err = db.TestWithCredentials(a.ctx, c, creds)
 	_ = a.repo.Record(c.Name, "test_connection", err == nil, 0, start)
 	return err
 }
+
+// Return only the user's selection. Key material never passes through the webview.
+func (a *App) ChooseSSHKey() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:           a.repo.Language().Text("选择 SSH 私钥文件", "Choose an SSH private key"),
+		ShowHiddenFiles: true,
+	})
+}
+
+func (a *App) SSHHostFingerprint(host string, port int) (string, error) {
+	if err := model.ValidateSSHAddress(host, port); err != nil {
+		return "", err
+	}
+	return tunnel.Fingerprint(a.ctx, host, port)
+}
+
 func (a *App) ListActivity() ([]model.Activity, error) { return a.repo.Activity() }
 func (a *App) Clients() ([]clients.Client, error)      { return clients.List(a.executable) }
 func (a *App) TestMCP() (int, error)                   { return server.Probe(a.ctx, a.executable, version) }

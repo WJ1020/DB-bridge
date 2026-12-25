@@ -17,7 +17,7 @@ import (
 type repository interface {
 	Language() i18n.Language
 	List() ([]model.Connection, error)
-	Resolve(name string) (model.Connection, string, error)
+	ResolveCredentials(name string) (model.Connection, model.Credentials, error)
 	Record(name, tool string, success bool, rows int, started time.Time) error
 }
 
@@ -102,11 +102,11 @@ func New(repo repository, version string) *mcp.Server {
 			return nil, db.Result{}, publicError(errors.New("当前并发请求过多，请稍后再试"))
 		}
 		started := time.Now()
-		c, pw, err := repo.Resolve(name)
+		c, creds, err := repo.ResolveCredentials(name)
 		if err != nil {
 			return nil, db.Result{}, publicError(err)
 		}
-		result, err := db.RunOn(ctx, c, pw, op, database, query, schema, table)
+		result, err := db.RunWithCredentials(ctx, c, creds, op, database, query, schema, table)
 		rows := len(result.Rows)
 		if result.Affected > 0 {
 			rows = int(result.Affected)

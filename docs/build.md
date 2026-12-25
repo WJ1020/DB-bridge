@@ -25,6 +25,8 @@ make race
 
 ## 验证连接
 
+常规测试会用临时密钥和回环地址模拟 SSH 服务器，检查主机指纹、认证、TLS 主机名和取消。下面的两个数据库集成脚本还会通过该服务器验证两种 SSH 登录方式、直连和多库访问。默认不读取个人 SSH 文件或凭据。
+
 - `make smoke BIN="/absolute/path/to/db-bridge"` 使用临时用户目录检查实际二进制的 MCP 握手、工具清单与未授权查询拒绝。macOS 可给 `scripts/smoke.py` 额外传 `--mac-arch arm64` 或 `--mac-arch x86_64`。
 - `DBBRIDGE_TEST_CODEX=1 go test -count=1 .` 在临时目录验证 Codex CLI 识别配置。可选真实凭据库测试使用随机条目并在结束时清理，运行 `DBBRIDGE_TEST_VAULT=1 go test -count=1 ./internal/vault`。
 - 已安装 Qwen Code 时，可用 `make qwen-test BIN="/absolute/path/to/db-bridge"` 在临时用户目录验证客户端能否连接打包后的服务。
@@ -33,4 +35,4 @@ make race
 
 ## 代码结构
 
-`frontend/src` 提供连接编辑、客户端引导与双语界面。`internal/clients` 管理允许写入的配置文件，`internal/server` 处理 MCP 协议，`internal/db` 管理驱动和 SQL 策略，`internal/store` 与 `internal/vault` 分别管理配置及凭据。语言与原生菜单在 `internal/i18n` 和 `internal/native` 中维护。
+`frontend/src` 提供连接编辑、客户端引导与双语界面。`internal/clients` 管理允许写入的配置文件，`internal/server` 处理 MCP 协议，`internal/db` 管理驱动和 SQL 策略，`internal/tunnel` 通过 [Go SSH](https://pkg.go.dev/golang.org/x/crypto/ssh) 处理指纹核对、登录与 TCP 转发。`internal/store` 与 `internal/vault` 分别管理配置及凭据。语言与原生菜单在 `internal/i18n` 和 `internal/native` 中维护。

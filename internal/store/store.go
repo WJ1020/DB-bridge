@@ -2,14 +2,11 @@
 package store
 
 import (
-	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"dbbridge/internal/model"
@@ -107,84 +104,69 @@ func (s *Store) List() ([]model.Connection, error) {
 	return out, nil
 }
 
-// Bind every permission and destination to the OS-held secret. A local edit
-// to the SQLite file cannot turn read-only into write or redirect a password.
-func prefix(c model.Connection) string {
-	b, _ := json.Marshal(c)
-	return fmt.Sprintf("v1:%x:", sha256.Sum256(b))
-}
-
-func verify(c model.Connection, secret string) (string, error) {
-	pw, ok := strings.CutPrefix(secret, prefix(c))
-	if !ok || pw == "" {
-		return "", errMismatch
-	}
-	return pw, nil
-}
-
+// Resolve, ForTest and Save are for direct-only callers. Never pass an
+// SSH profile to a caller that could send the database password directly.
 func (s *Store) Resolve(name string) (model.Connection, string, error) {
+	c, creds, err := s.ResolveCredentials(name)
+	if c.SSH != nil {
+		return model.Connection{}, "", errMismatch
+	}
+	return c, creds.Password, err
+}
+
+func (s *Store) ResolveCredentials(name string) (model.Connection, model.Credentials, error) {
 	c, err := scanProfile(s.db.QueryRow("SELECT id,name,profile FROM connections WHERE name=?", name))
 	if err != nil {
-		return model.Connection{}, "", err
+		return model.Connection{}, model.Credentials{}, err
 	}
 	if !c.Enabled {
-		return model.Connection{}, "", ErrUnavailable
+		return model.Connection{}, model.Credentials{}, ErrUnavailable
 	}
 	value, err := s.keys.Get(c.ID)
 	if err != nil {
-		return model.Connection{}, "", err
+		return model.Connection{}, model.Credentials{}, err
 	}
-	password, err := verify(c, value)
+	creds, err := verify(c, value)
 	if err != nil {
-		return model.Connection{}, "", err
+		return model.Connection{}, model.Credentials{}, err
 	}
-	return c, password, nil
+	return c, creds, nil
 }
 
-func checkInput(c model.Connection, password string) error {
-	if err := c.Validate(); err != nil {
-		return err
-	}
-	if len(password) > 2048 || strings.ContainsRune(password, 0) {
-		return errors.New("密码不能包含空字符或超过 2048 字节")
-	}
-	return nil
-}
-
-func reuse(c, old model.Connection, secret string) (string, error) {
-	if c.ID == "" {
-		return "", errors.New("请输入数据库密码")
-	}
-	if !c.SameTarget(old) {
-		return "", errors.New("更改主机、端口、类型、用户名或关闭 TLS 后请重新输入密码")
-	}
-	return verify(old, secret)
-}
-
-// ForTest is only called by the local management window, never over MCP.
 func (s *Store) ForTest(c model.Connection, password string) (string, error) {
-	if err := checkInput(c, password); err != nil {
-		return "", err
+	if c.SSH != nil {
+		return "", errMismatch
 	}
-	if password != "" {
-		return password, nil
+	creds, err := s.CredentialsForTest(c, model.Credentials{Password: password})
+	return creds.Password, err
+}
+
+// CredentialsForTest is only called by the local management window, never over MCP.
+func (s *Store) CredentialsForTest(c model.Connection, creds model.Credentials) (model.Credentials, error) {
+	if err := checkInput(c, creds); err != nil {
+		return model.Credentials{}, err
 	}
-	if c.ID == "" {
-		return "", errors.New("请输入数据库密码")
+	var old model.Connection
+	if c.ID != "" && (creds.Password == "" || c.SSH != nil && creds.SSHSecret == "") {
+		var err error
+		old, err = scanProfile(s.db.QueryRow("SELECT id,name,profile FROM connections WHERE id=?", c.ID))
+		if err != nil {
+			return model.Credentials{}, err
+		}
 	}
-	old, err := scanProfile(s.db.QueryRow("SELECT id,name,profile FROM connections WHERE id=?", c.ID))
-	if err != nil {
-		return "", err
-	}
-	secret, err := s.keys.Get(c.ID)
-	if err != nil {
-		return "", err
-	}
-	return reuse(c, old, secret)
+	ready, _, err := s.prepareCredentials(c, old, creds, false)
+	return ready, err
 }
 
 func (s *Store) Save(c model.Connection, password string) (model.Connection, error) {
-	if err := checkInput(c, password); err != nil {
+	if c.SSH != nil {
+		return c, errMismatch
+	}
+	return s.SaveCredentials(c, model.Credentials{Password: password})
+}
+
+func (s *Store) SaveCredentials(c model.Connection, creds model.Credentials) (model.Connection, error) {
+	if err := checkInput(c, creds); err != nil {
 		return c, err
 	}
 	tx, err := s.db.Begin()
@@ -192,28 +174,23 @@ func (s *Store) Save(c model.Connection, password string) (model.Connection, err
 		return c, errStorage
 	}
 	defer tx.Rollback()
-	creating := c.ID == ""
-	var previous string
-	if creating {
-		if password == "" {
-			return c, errors.New("请输入数据库密码")
-		}
-		c.ID = uuid.NewString()
-	} else {
-		old, err := scanProfile(tx.QueryRow("SELECT id,name,profile FROM connections WHERE id=?", c.ID))
+	var old model.Connection
+	if c.ID != "" {
+		old, err = scanProfile(tx.QueryRow("SELECT id,name,profile FROM connections WHERE id=?", c.ID))
 		if err != nil {
 			return c, err
 		}
-		previous, err = s.keys.Get(c.ID)
-		if err != nil && !(errors.Is(err, vault.ErrMissing) && password != "") {
-			return c, err
-		}
-		if password == "" {
-			password, err = reuse(c, old, previous)
-			if err != nil {
-				return c, err
-			}
-		}
+	}
+	creds, previous, err := s.prepareCredentials(c, old, creds, true)
+	if err != nil {
+		return c, err
+	}
+	if c.ID == "" {
+		c.ID = uuid.NewString()
+	}
+	value, err := encodeCredentials(c, creds)
+	if err != nil {
+		return c, err
 	}
 	var exists bool
 	if err = tx.QueryRow("SELECT EXISTS(SELECT 1 FROM connections WHERE name=? AND id<>?)", c.Name, c.ID).Scan(&exists); err != nil {
@@ -227,7 +204,7 @@ func (s *Store) Save(c model.Connection, password string) (model.Connection, err
 	if err != nil {
 		return c, errStorage
 	}
-	if err = s.keys.Set(c.ID, prefix(c)+password); err != nil {
+	if err = s.keys.Set(c.ID, value); err != nil {
 		return c, err
 	}
 	return c, s.commit(tx, c.ID, previous)

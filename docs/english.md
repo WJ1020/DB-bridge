@@ -14,11 +14,22 @@ Save each database profile once. If a password changes, update it in DB Bridge. 
 
 ## Install on macOS
 
-Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
+Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
 
 Open the DMG, drag **DB Bridge** to **Applications**, then eject the disk image and launch the app from Applications. Configure AI clients only after the move.
 
 This release is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer and you have verified and trust the source, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **Open Anyway** in Privacy & Security. Stop if macOS reports damage or malware, or if the checksum fails.
+
+## Reach a database through SSH
+
+Turn on **SSH tunnel** for the profiles that need it. Direct connections continue to work alongside them.
+
+1. Enter the SSH jump host and port (usually `22`). Select **Fetch fingerprint**. Verify the server’s SHA256 host key fingerprint through a trusted channel before choosing **Trust verified fingerprint**. Stop if it changes unexpectedly.
+2. Enter the SSH username. Choose **Local private key** and browse to the private file, such as `id_ed25519` or a PEM file. Enter its passphrase if encrypted. For password login, choose **Password** and enter the SSH password.
+3. Enter the database host as seen from the jump host. For MySQL listening on that same server, use `127.0.0.1` and port `3306`. For a separate PostgreSQL server, use its internal hostname and port, for example `pg.internal.example.org` and `5432`. Keep database TLS enabled with a hostname that matches the certificate.
+4. Enter the database credentials, test, allow read-only AI access if needed and save. Restart your AI client after upgrading. Clients continue to use the same connection name.
+
+The private key stays in its original file. The local profile stores its path and the verified fingerprint. Passwords and passphrases go in the OS credential store. Changing SSH settings requires re-entering the relevant credentials. Each request opens its own SSH connection without a local listener or a direct fallback. The SSH account must allow [TCP forwarding](https://man.openbsd.org/sshd_config#AllowTcpForwarding) to the database. This version supports a single jump host. It does not read SSH config aliases or handle interactive authentication.
 
 ## Build from source
 

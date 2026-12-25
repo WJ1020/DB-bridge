@@ -91,6 +91,10 @@ func catalogStatement(c model.Connection) statement {
 // A test checks every explicit target, or catalog discovery when unrestricted.
 // The entire check shares a deadline even for a long list of databases.
 func Test(ctx context.Context, c model.Connection, password string) error {
+	return TestWithCredentials(ctx, c, model.Credentials{Password: password})
+}
+
+func TestWithCredentials(ctx context.Context, c model.Connection, creds model.Credentials) error {
 	c.Enabled, c.ReadOnly = true, true
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -98,15 +102,11 @@ func Test(ctx context.Context, c model.Connection, password string) error {
 		return err
 	}
 	if c.Database == "" {
-		_, err := RunOn(ctx, c, password, "list_databases", "", "", "", "")
+		_, err := RunWithCredentials(ctx, c, creds, "list_databases", "", "", "", "")
 		return err
 	}
-	for _, name := range c.Databases() {
-		if _, err := RunOn(ctx, c, password, "execute_query", name, "SELECT 1", "", ""); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err := runTargets(ctx, c, creds, c.Databases(), statement{text: "SELECT 1"}, false)
+	return err
 }
 
 // Only a missing database or denied CONNECT during PostgreSQL startup permits
