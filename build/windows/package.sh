@@ -16,5 +16,7 @@ arch = sys.argv[1]
 with zipfile.ZipFile(f"dist/DB-Bridge-Windows-{arch}.zip", "w", zipfile.ZIP_DEFLATED) as archive:
     for item in [f"dist/windows-{arch}/db-bridge.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.txt"]:
         archive.write(item, Path(item).name)
+    for doc in [*sorted(Path("docs").glob("*.md")), Path("docs/how-it-works.svg")]:
+        archive.write(doc, doc.as_posix())
 PY
 done

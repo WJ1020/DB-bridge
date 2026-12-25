@@ -1,0 +1,27 @@
+# DB Bridge
+
+[中文](../README.md) · [MIT License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.txt)
+
+**Let your AI clients query MySQL and PostgreSQL without putting database passwords in chat or client configuration files.**
+
+## What problem does it solve?
+
+When a coding assistant needs your schema, you may find yourself copying table definitions into chat, running its SQL in another window, then pasting the results back. With DB Bridge, the assistant can inspect the schema and run queries through a local MCP server.
+
+Save each database profile once. If a password changes, update it in DB Bridge. Codex, Cursor and other local clients keep the same launch command. Disable a profile to block new requests from every client.
+
+> Example prompt — “In the orders test database, check the columns of the orders table. Count yesterday’s orders by status and return only the totals.”
+
+## Build from source
+
+Install Go 1.26, Node.js 22, npm, Python 3, Make and Bash. On macOS, install Xcode Command Line Tools. From the repository root, run `make check` and then choose `make macos`, `make windows` or `make linux`. See [build prerequisites](build.md) for platform dependencies. Output goes to `dist/`. Default macOS builds use an ad hoc signature and have no Apple notarization.
+
+## English quick start
+
+DB Bridge manages MySQL and PostgreSQL profiles and runs a local MCP server over stdio. Place the app in a stable location before configuring any clients. Choose **English**, **简体中文**, or **System default** in the sidebar. The default follows the system language.
+
+Create a profile with a dedicated read-only account, test it, allow AI access and save. Open **AI clients** and run **Test local MCP**. This checks the six local tools without contacting a database. Choose Doubao Work, DeepSeek Harness or QwenWork for setup instructions, or review and confirm registration for Qwen Code, Codex, Cursor or Claude Desktop. Restart the client and ask it to call `list_connections`, then run `SELECT 1` on the selected profile.
+
+The service name is `db_bridge`. Use the absolute executable path displayed by the app and the single argument `--mcp`. A local stdio-capable host is required. Cloud chat pages that accept only remote endpoints cannot launch this executable. No model API key is required in DB Bridge.
+
+Passwords stay in the OS credential store. Other connection details and activity metadata are stored locally. **All local clients running the service as this user share enabled profiles**. Results are unmasked and may be sent to the AI provider. Limit access with database grants. Explicitly enabling writes allows immediate INSERT, UPDATE and DELETE without individual confirmation. Turn off AI access on the profile to revoke subsequent calls.

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="314" viewBox="0 0 1080 314" role="img" aria-labelledby="title desc">
+  <title id="title">DB Bridge 如何让 AI 查询数据库</title>
+  <desc id="desc">AI 客户端通过本机 MCP 发起请求。DB Bridge 检查权限，从系统凭据库读取密码，连接 MySQL 或 PostgreSQL，向客户端返回查询结果。</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#f5f8fd"/>
+      <stop offset="0.58" stop-color="#eef9f7"/>
+      <stop offset="1" stop-color="#eff7fb"/>
+    </linearGradient>
+    <linearGradient id="teal" x2="0.95" y2="1">
+      <stop stop-color="#087f78"/>
+      <stop offset="1" stop-color="#074854"/>
+    </linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="1.05" fill="#417c8e" opacity=".14"/>
+    </pattern>
+    <clipPath id="panel"><rect x="404" y="30" width="272" height="164" rx="22"/></clipPath>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; text-anchor: middle }
+      .name { font-size: 24px; font-weight: 650; fill: #132f42 }
+      .apps { font-size: 16px; fill: #476073 }
+      .arrow { font-size: 17px; font-weight: 550 }
+    </style>
+  </defs>
+
+  <rect width="1080" height="314" rx="24" fill="url(#paper)"/>
+  <rect width="1080" height="314" rx="24" fill="url(#grid)"/>
+
+  <!-- Local MCP client and database -->
+  <g fill="#fff" stroke="#d1e1e8" stroke-width="1.5">
+    <rect x="30" y="42" width="238" height="150" rx="19"/>
+    <rect x="812" y="42" width="238" height="150" rx="19"/>
+  </g>
+  <g transform="translate(124 60)" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7" stroke="#5065bd">
+    <rect x="3" y="6" width="44" height="34" rx="7" fill="#edf0ff"/>
+    <path d="M13 16l7 6-7 6m12 0h9" fill="none"/>
+    <path d="M42 0q1 9 10 10-9 1-10 10-1-9-10-10Q41 9 42 0Z" fill="#fff" stroke-width="2.3"/>
+  </g>
+  <text class="name" x="149" y="135">AI 客户端</text>
+  <text class="apps" x="149" y="164">Codex · Cursor · 千问等</text>
+  <g transform="translate(910 60)" stroke="#2876ac" stroke-width="2.7" fill="#e9f6ff">
+    <path d="M2 10v26c0 11 38 11 38 0V10"/>
+    <ellipse cx="21" cy="10" rx="19" ry="8"/>
+    <path d="M2 23c0 11 38 11 38 0" fill="none"/>
+  </g>
+  <text class="name" x="931" y="135">数据库</text>
+  <text class="apps" x="931" y="164">MySQL · PostgreSQL</text>
+
+  <!-- Requests move to the right. Results travel back to the client. -->
+  <g fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M284 94h103m-8-7 8 7-8 7M693 94h103m-8-7 8 7-8 7" stroke="#07857c"/>
+    <path d="M387 146H284m8-7-8 7 8 7M796 146H693m8-7-8 7 8 7" stroke="#56718b"/>
+  </g>
+  <g class="arrow" fill="#046d67">
+    <text x="336" y="78">MCP 请求</text>
+    <text x="744" y="78">执行 SQL</text>
+  </g>
+  <g class="arrow" fill="#445e77">
+    <text x="336" y="133">查询结果</text>
+    <text x="744" y="133">返回数据</text>
+  </g>
+
+  <!-- The application holds the policy, the OS holds the password. -->
+  <g clip-path="url(#panel)">
+    <rect x="404" y="30" width="272" height="164" fill="url(#teal)"/>
+    <g fill="none" stroke="#9effe9" stroke-width="1.4" opacity=".15">
+      <circle cx="385" cy="195" r="83"/><circle cx="385" cy="195" r="95"/>
+      <circle cx="695" cy="29" r="83"/><circle cx="695" cy="29" r="95"/>
+    </g>
+  </g>
+  <g transform="translate(503 35) scale(.77)" stroke-linecap="round" fill="none">
+    <path d="M18 57V28m60 29V28M18 30c17 20 43 20 60 0" stroke="#93f9db" stroke-width="6"/>
+    <path d="M16 54h64M18 70c17-20 43-20 60 0" stroke="#fff" stroke-width="8"/>
+    <path d="M32 42v9m16-5v5m16-9v9" stroke="#93f9db" stroke-width="4"/>
+  </g>
+  <text x="540" y="132" font-size="29" font-weight="700" fill="#fff">DB Bridge</text>
+  <text x="540" y="165" font-size="18" fill="#c6fff2">检查权限 · 连接数据库</text>
+
+  <path d="M540 195v33" fill="none" stroke="#358b81" stroke-width="2.5" stroke-dasharray="4 4"/>
+  <rect x="392" y="228" width="296" height="56" rx="28" fill="#e1f6ef" stroke="#97d5c4" stroke-width="1.5"/>
+  <g fill="none" stroke="#086c61" stroke-width="2.3" stroke-linecap="round">
+    <rect x="427" y="253" width="20" height="15" rx="3"/>
+    <path d="M431 253v-4a6 6 0 0 1 12 0v4m-6 6v3"/>
+  </g>
+  <text x="560" y="263" font-size="18" font-weight="550" fill="#075f55">密码由系统凭据库保管</text>
+</svg>
