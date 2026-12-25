@@ -6,6 +6,7 @@ import {
   LoaderCircle, Languages
 } from 'lucide-vue-next'
 import { call, defaults, engineName, message } from './api'
+import { formatDatabases } from './databases'
 import { locale, preference, applyLanguage, t } from './i18n'
 import BridgeArt from './BridgeArt.vue'
 import ConnectionEditor from './ConnectionEditor.vue'
@@ -29,9 +30,15 @@ const modalError = ref('')
 const note = ref('')
 const search = ref('')
 let timer
+function databaseLabel(c) {
+  return formatDatabases(c) || t('allDatabases')
+}
 const filtered = computed(() => {
   const key = search.value.trim().toLowerCase()
-  return items.value.filter(c => [c.name, c.host, c.database, engineName(c.engine)].join(' ').toLowerCase().includes(key))
+  if (!key) return items.value
+  return items.value.filter(c => [
+    c.name, c.host, engineName(c.engine), c.database || t('allDatabases'), ...(c.additionalDatabases || [])
+  ].some(value => value.toLowerCase().includes(key)))
 })
 
 function notify(text) {
@@ -191,7 +198,7 @@ onUnmounted(() => { clearTimeout(timer); window.removeEventListener('keydown', k
                 <div class="inline"><strong :title="c.name">{{ c.name }}</strong>
                   <span v-if="!c.tls" class="warn" :title="t('tlsOff')">{{ t('noTls') }}</span>
                 </div>
-                <p :title="c.host + ':' + c.port + ' / ' + c.database">{{ engineName(c.engine) }} · {{ c.host }}:{{ c.port }} / {{ c.database }}</p>
+                <p :title="c.host + ':' + c.port + ' / ' + databaseLabel(c)">{{ engineName(c.engine) }} · {{ c.host }}:{{ c.port }} / {{ databaseLabel(c) }}</p>
               </div>
               <span :class="['status',!c.enabled?'off':c.readOnly?'ok':'warn']"><i/>
                 {{ !c.enabled ? t('disabled') : c.readOnly ? t('aiRead') : t('aiWrite') }}

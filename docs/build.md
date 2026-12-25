@@ -29,7 +29,7 @@ make race
 - `DBBRIDGE_TEST_CODEX=1 go test -count=1 .` 在临时目录验证 Codex CLI 识别配置。可选真实凭据库测试使用随机条目并在结束时清理，运行 `DBBRIDGE_TEST_VAULT=1 go test -count=1 ./internal/vault`。
 - 已安装 Qwen Code 时，可用 `make qwen-test BIN="/absolute/path/to/db-bridge"` 在临时用户目录验证客户端能否连接打包后的服务。
 - MySQL 集成测试使用本机 Docker 中已有的 mysql:8.4 镜像。运行 `DBBRIDGE_TEST_VAULT=1 bash scripts/test-mysql.sh` 以覆盖凭据库和 MCP。集成测试只应连接专用临时实例。
-- PostgreSQL 集成测试使用 PATH 中的 initdb、pg_ctl 及 openssl。运行 `DBBRIDGE_TEST_VAULT=1 bash scripts/test-postgres.sh`，脚本会在回环地址启动独立的临时集群并在结束时清理。
+- PostgreSQL 集成测试使用 PATH 中的 initdb、pg_ctl、psql 及 openssl。运行 `DBBRIDGE_TEST_VAULT=1 bash scripts/test-postgres.sh`，脚本会在回环地址启动独立的临时集群并在结束时清理。
 
 ## 代码结构
 

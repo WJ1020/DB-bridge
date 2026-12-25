@@ -16,6 +16,12 @@ Save each database profile once. If a password changes, update it in DB Bridge. 
 
 Install Go 1.26, Node.js 22, npm, Python 3, Make and Bash. On macOS, install Xcode Command Line Tools. From the repository root, run `make check` and then choose `make macos`, `make windows` or `make linux`. See [build prerequisites](build.md) for platform dependencies. Output goes to `dist/`. Default macOS builds use an ad hoc signature and have no Apple notarization.
 
+## Database selection
+
+Enter one database to use it by default, or enter a comma-separated list such as `sales, reports`. Leave the field empty to include **all databases accessible to the account**, including future grants. Quote names that contain commas. Testing checks each listed database or tests catalog discovery for an empty field.
+
+For multiple or unrestricted databases, call `list_databases` first, then pass an explicit `database` to each request. PostgreSQL's `schema` selects a namespace within that database. If PostgreSQL cannot open a default discovery database, pass an accessible `database` to `list_databases`. Enforce isolation through database grants, especially for indirect access through views and functions.
+
 ## English quick start
 
 DB Bridge manages MySQL and PostgreSQL profiles and runs a local MCP server over stdio. Place the app in a stable location before configuring any clients. Choose **English**, **简体中文**, or **System default** in the sidebar. The default follows the system language.

@@ -148,7 +148,11 @@ input[type=checkbox] { cursor:pointer; accent-color:var(--primary); width:15px; 
 input:not([type=checkbox]):focus,select:focus { border-color:var(--brand); box-shadow:0 0 0 3px var(--tint) }
 input::placeholder { color:var(--muted); opacity:.83 }
 .form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px }
-.host { grid-template-columns:1.5fr 84px 1fr }
+.host { grid-template-columns:1fr 112px }
+.database-field label span { color:var(--muted); font-weight:400 }
+.database-field p { margin-top:4px }
+.database-field input[aria-invalid=true] { border-color:var(--error) }
+.feedback { flex-shrink:0; padding:0 22px 12px }
 .limits { grid-template-columns:repeat(3,1fr) }
 .separator { border-top:1px solid var(--line) }
 button.switch { height:22px; width:38px; padding:2px; border:0; background:#869498; border-radius:20px; justify-content:flex-start }

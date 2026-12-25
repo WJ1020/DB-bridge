@@ -33,10 +33,7 @@ func prepare(c model.Connection, tool, query, schema, table string) (statement, 
 	}
 	switch tool {
 	case "list_databases":
-		query = "SELECT schema_name FROM information_schema.schemata ORDER BY schema_name"
-		if pg {
-			query = "SELECT datname FROM pg_catalog.pg_database WHERE datallowconn AND NOT datistemplate AND pg_catalog.has_database_privilege(datname, 'CONNECT') ORDER BY datname"
-		}
+		return catalogStatement(c), nil
 	case "list_tables":
 		return statement{
 			text: "SELECT table_name, table_type FROM information_schema.tables WHERE table_schema = " + schemaArg + " ORDER BY table_name",
@@ -55,6 +52,11 @@ func prepare(c model.Connection, tool, query, schema, table string) (statement, 
 		if err != nil {
 			return statement{}, err
 		}
+		if !pg && c.Database != "" {
+			if err := checkMySQLScope(text, c.Databases()); err != nil {
+				return statement{}, err
+			}
+		}
 		if tool == "explain_query" {
 			text = "EXPLAIN " + text
 		}
@@ -62,7 +64,6 @@ func prepare(c model.Connection, tool, query, schema, table string) (statement, 
 	default:
 		return statement{}, errors.New("不支持的数据库操作")
 	}
-	return statement{text: query}, nil
 }
 
 var (

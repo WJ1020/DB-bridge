@@ -3,11 +3,21 @@ import { t } from './i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { CheckCircle2, CircleAlert, LockKeyhole, PlugZap, X } from 'lucide-vue-next'
 import { call, message } from './api'
+import { formatDatabases, parseDatabases } from './databases'
 
 const props = defineProps({ connection: Object })
 const emit = defineEmits(['close', 'saved'])
 const original = props.connection
 const form = reactive({ ...original })
+const databaseField = ref(null)
+const databaseText = ref(formatDatabases(original))
+const databases = computed(() => parseDatabases(databaseText.value))
+const databaseHint = computed(() => {
+  const { error, database, additionalDatabases } = databases.value
+  if (error) return t(error)
+  if (!database) return t('databaseBlank')
+  return additionalDatabases.length ? t('databaseMany', additionalDatabases.length + 1) : t('databaseOne')
+})
 const dialog = ref(null)
 const formEl = ref(null)
 const password = ref('')
@@ -40,22 +50,27 @@ async function run(action) {
       : t('required')
     return
   }
-  if (!form.name || !form.host || !form.database || !form.user) {
+  if (!form.name || !form.host || !form.user) {
     feedback.value = t('blank')
+    return
+  }
+  if (databases.value.error) {
+    databaseField.value.focus()
     return
   }
   if (writeAccess.value && action === 'save' && !consent.value) {
     feedback.value = t('mustConfirm')
     return
   }
+  const connection = { ...form, ...databases.value }
   pending.value = action
   try {
     if (action === 'test') {
-      await call('TestConnection', { ...form }, password.value)
+      await call('TestConnection', connection, password.value)
       success.value = true
       feedback.value = t('tested')
     } else {
-      await call('SaveConnection', { ...form }, password.value)
+      await call('SaveConnection', connection, password.value)
       password.value = ''
       dialog.value.close()
       emit('saved')
@@ -86,7 +101,14 @@ onMounted(() => dialog.value.showModal())
         <div class="form-row host">
           <label>{{ t('host') }}<input v-model.trim="form.host" required :placeholder="t('hostname')" spellcheck="false" /></label>
           <label>{{ t('port') }}<input v-model.number="form.port" type="number" required min="1" max="65535" /></label>
-          <label>{{ t('database') }}<input v-model.trim="form.database" required :placeholder="t('database')" spellcheck="false" /></label>
+        </div>
+        <div class="database-field">
+          <label for="database-names" class="split">
+            {{ t('database') }}<span class="hint">{{ t('databaseFormat') }}</span>
+          </label>
+          <input id="database-names" ref="databaseField" v-model="databaseText" @input="consent = false" :placeholder="t('databaseExample')"
+            :aria-invalid="!!databases.error" aria-describedby="database-hint" spellcheck="false" />
+          <p id="database-hint" class="hint" :class="{error: databases.error}">{{ databaseHint }}</p>
         </div>
         <div class="form-row">
           <label>{{ t('user') }}<input v-model.trim="form.user" required :placeholder="t('userHint')" spellcheck="false" /></label>
@@ -118,10 +140,10 @@ onMounted(() => dialog.value.showModal())
           {{ t('consent') }}
         </label>
         <p v-else class="hint">{{ t('prod') }}</p>
-        <p v-if="feedback" :class="['inline',success?'ok':'error']" role="status">
-          <component :is="success ? CheckCircle2 : CircleAlert"/>{{ feedback }}
-        </p>
       </fieldset>
+      <p v-if="feedback" :class="['inline', 'feedback', success?'ok':'error']" role="status">
+        <component :is="success ? CheckCircle2 : CircleAlert"/>{{ feedback }}
+      </p>
       <footer>
         <button type="button" class="plain" :disabled="!!pending" @click="run('test')"><PlugZap/>
           {{ pending === 'test' ? t('testing') : t('test') }}

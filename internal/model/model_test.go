@@ -39,3 +39,24 @@ func TestSameTarget(t *testing.T) {
 		t.Fatal("TLS downgrade allowed or upgrade rejected")
 	}
 }
+
+func TestDatabaseNames(t *testing.T) {
+	c := Connection{Engine: "mysql", Name: "dev", Host: "localhost", User: "reader", Port: 3306, Timeout: 5, MaxRows: 5}
+	if err := c.Validate(); err != nil || len(c.Databases()) != 0 {
+		t.Fatal("empty scope", err)
+	}
+	c.AdditionalDatabases = []string{"a"}
+	if c.Validate() == nil {
+		t.Fatal("accepted missing first name")
+	}
+	c.Database = "orders"
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []string{"", " ", "invalid\n", " a", "orders", strings.Repeat("x", 256)} {
+		c.AdditionalDatabases = []string{invalid}
+		if c.Validate() == nil {
+			t.Fatal("accepted invalid list")
+		}
+	}
+}

@@ -33,22 +33,24 @@ type Result struct {
 	Affected  int64    `json:"affected"`
 }
 
-func Test(ctx context.Context, c model.Connection, password string) error {
-	// The UI may test a connection before granting AI access.
-	c.Enabled = true
-	c.ReadOnly = true
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	_, err := Run(ctx, c, password, "execute_query", "SELECT 1", "", "")
-	return err
+func Run(ctx context.Context, c model.Connection, password, tool, query, schema, table string) (Result, error) {
+	return RunOn(ctx, c, password, tool, "", query, schema, table)
 }
 
-func Run(ctx context.Context, c model.Connection, password, tool, query, schema, table string) (Result, error) {
+// RunOn keeps the saved profile separate from each request's chosen database.
+func RunOn(ctx context.Context, c model.Connection, password, tool, database, query, schema, table string) (Result, error) {
 	if !c.Enabled {
 		return Result{}, errors.New("此连接未开放给 AI")
 	}
 	if err := c.Validate(); err != nil {
 		return Result{}, err
+	}
+	names, err := targets(c, tool, database, schema)
+	if err != nil {
+		return Result{}, err
+	}
+	if c.Engine == "mysql" && schema == "" {
+		schema = names[0]
 	}
 	s, err := prepare(c, tool, query, schema, table)
 	if err != nil {
@@ -58,6 +60,22 @@ func Run(ctx context.Context, c model.Connection, password, tool, query, schema,
 	timeout := time.Duration(c.Timeout) * time.Second
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	discover := tool == "list_databases" && c.Engine == "postgres" && database == ""
+	for _, name := range names {
+		target := c
+		target.Database, target.AdditionalDatabases = name, nil
+		result, err := runStatement(ctx, cancel, target, password, s, timeout, discover)
+		if err != errDiscovery {
+			return result, err
+		}
+	}
+	if len(c.Databases()) > 0 {
+		return Result{}, errors.New("目标数据库不存在或不可访问")
+	}
+	return Result{}, errDiscovery
+}
+
+func runStatement(ctx context.Context, cancel context.CancelFunc, c model.Connection, password string, s statement, timeout time.Duration, discover bool) (Result, error) {
 	conn, err := open(c, password, timeout)
 	if err != nil {
 		return Result{}, err
@@ -68,6 +86,9 @@ func Run(ctx context.Context, c model.Connection, password, tool, query, schema,
 	// are rolled back. A refused read-only transaction must never fall back.
 	tx, err := conn.BeginTx(ctx, &sql.TxOptions{ReadOnly: !s.write})
 	if err != nil {
+		if discover && ctx.Err() == nil && discoveryUnavailable(err) {
+			return Result{}, errDiscovery
+		}
 		return Result{}, safeError(ctx, err)
 	}
 	defer tx.Rollback()

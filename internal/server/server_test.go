@@ -106,6 +106,48 @@ func TestStdio(t *testing.T) {
 	if log, err := s.Activity(); err != nil || len(log) != 6 {
 		t.Fatal("incomplete activity", err)
 	}
+	if second := os.Getenv("DBBRIDGE_TEST_DATABASE2"); second != "" {
+		c.AdditionalDatabases = []string{second}
+		if _, err = s.Save(c, ""); err != nil {
+			t.Fatal(err)
+		}
+		info := call("list_connections", map[string]any{}, false)
+		if !strings.Contains(info, second) || !strings.Contains(info, `"allDatabases":false`) {
+			t.Fatal("missing multi-database scope")
+		}
+		sql := "SELECT DATABASE()"
+		if c.Engine == "postgres" {
+			sql = "SELECT current_database()"
+		}
+		args := map[string]any{"connection": c.Name, "sql": sql}
+		call("execute_query", args, true)
+		args["database"] = "outside_scope"
+		call("execute_query", args, true)
+		args["database"] = second
+		if !strings.Contains(call("execute_query", args, false), second) {
+			t.Fatal("request reached the wrong database")
+		}
+		call("explain_query", args, false)
+		meta := map[string]any{"connection": c.Name, "database": second}
+		if !strings.Contains(call("list_tables", meta, false), "bridge_marker") {
+			t.Fatal("missing marker table")
+		}
+		meta["table"] = "bridge_marker"
+		if !strings.Contains(call("describe_table", meta, false), "marker_id") {
+			t.Fatal("missing marker column")
+		}
+		c.Database, c.AdditionalDatabases = "", nil
+		if _, err = s.Save(c, ""); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(call("list_connections", map[string]any{}, false), `"allDatabases":true`) ||
+			!strings.Contains(call("list_databases", map[string]any{"connection": c.Name}, false), second) {
+			t.Fatal("could not discover visible databases")
+		}
+		if !strings.Contains(call("execute_query", args, false), second) {
+			t.Fatal("all-databases profile did not switch")
+		}
+	}
 	c.Enabled = false
 	if _, err = s.Save(c, ""); err != nil {
 		t.Fatal(err)

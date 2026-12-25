@@ -9,6 +9,7 @@ ui:
 	cd frontend && $(NPM) ci && $(NPM) run build
 
 check: ui
+	node --test frontend/tests/*.test.js
 	$(GO) mod verify
 	test -z "$$(gofmt -l *.go internal)"
 	$(GO) vet ./...

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -41,6 +42,43 @@ func (v memoryVault) Delete(k string) error {
 
 func sample() model.Connection {
 	return model.Connection{Name: "开发库", Engine: "mysql", Host: "localhost", Port: 3306, Database: "db", User: "test", TLS: true, ReadOnly: true, MaxRows: 500, Timeout: 30}
+}
+
+func TestLegacyAndMultiDatabaseProfiles(t *testing.T) {
+	keys := &memoryVault{m: map[string]string{}}
+	repo, err := Open(t.TempDir(), keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer repo.Close()
+	legacy := sample()
+	legacy.Database = "old,one"
+	legacy.Enabled = true
+	data, err := json.Marshal(legacy)
+	if err != nil || string(data) != `{"id":"","name":"开发库","engine":"mysql","host":"localhost","port":3306,"database":"old,one","user":"test","tls":true,"enabled":true,"readOnly":true,"maxRows":500,"timeout":30}` {
+		t.Fatal("legacy credential binding changed")
+	}
+	c, err := repo.Save(legacy, "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.AdditionalDatabases = []string{"另一个库"}
+	if _, err = repo.Save(c, ""); err != nil {
+		t.Fatal(err)
+	}
+	saved, pw, err := repo.Resolve(c.Name)
+	if err != nil || pw != "fixture" || !reflect.DeepEqual(saved, c) {
+		t.Fatal("did not preserve names", err)
+	}
+	// An out-of-band edit to the local config must not broaden access.
+	c.Database, c.AdditionalDatabases = "", nil
+	data, _ = json.Marshal(c)
+	if _, err = repo.db.Exec("UPDATE connections SET profile=?", string(data)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = repo.Resolve(c.Name); err != errMismatch {
+		t.Fatal("tampered database scope accepted", err)
+	}
 }
 
 func TestProfileLifecycle(t *testing.T) {
@@ -85,7 +123,7 @@ func TestProfileLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, pw, err := agent.Resolve(c.Name)
-	if err != nil || got != c || pw != secret {
+	if err != nil || !reflect.DeepEqual(got, c) || pw != secret {
 		t.Fatal("cross-process reload failed", err)
 	}
 	keys.fail = true

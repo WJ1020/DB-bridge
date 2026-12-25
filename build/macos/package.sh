@@ -18,6 +18,9 @@ if [[ build/appicon.png -nt "$output/Contents/Resources/appicon.icns" ]]; then
     iconutil -c icns .build/appicon.iconset -o "$output/Contents/Resources/appicon.icns"
 fi
 export MACOSX_DEPLOYMENT_TARGET=12.3
+# Keep cgo's cache key in sync with the deployment target, even if a local
+# desktop test has already built this package against a newer system SDK.
+export CGO_CFLAGS="${CGO_CFLAGS:--O2 -g} -mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
 for arch in arm64 amd64; do
     echo "Building macOS $arch"
     CGO_ENABLED=1 GOOS=darwin GOARCH=$arch go build -tags desktop,production -trimpath -buildvcs=false -ldflags="-s -w" -o ".build/db-bridge-$arch" .

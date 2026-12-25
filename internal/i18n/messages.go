@@ -29,10 +29,16 @@ func Translate(locale string, err error) error {
 }
 
 var english = map[string]string{
-	"本地 MCP 检测失败，请检查程序位置和执行权限": "Local MCP check failed. Check the app location and execution permissions.",
+	"请输入有效的连接名称、主机和用户名，首尾不能包含空格":              "Enter a valid connection name, host and username without leading or trailing spaces.",
+	"每个连接最多指定 128 个数据库":                       "A connection can specify up to 128 databases.",
+	"数据库名无效或重复，请检查名称和分隔符":                     "Invalid or duplicate database name. Check the names and separators.",
+	"请先调用 list_databases，再用 database 指定一个数据库": "Call list_databases, then specify one database using the database argument.",
+	"数据库名无效或不在此连接的范围内":                        "The database name is invalid or outside this connection’s scope.",
+	"MySQL 的 schema 必须与 database 一致":          "For MySQL, schema must match database.",
+	"无法进入 PostgreSQL 默认库，请指定一个有权连接的数据库":       "Could not open a PostgreSQL discovery database. Specify a database the account can connect to.",
+	"本地 MCP 检测失败，请检查程序位置和执行权限":                "Local MCP check failed. Check the app location and execution permissions.",
 	// Connection editor
-	"仅支持 MySQL 和 PostgreSQL": "Only MySQL and PostgreSQL are supported.",
-	"请输入有效的连接名称、主机、用户名和数据库名，首尾不能包含空格": "Enter a connection name, host, username and database name without leading or trailing spaces.",
+	"仅支持 MySQL 和 PostgreSQL":         "Only MySQL and PostgreSQL are supported.",
 	"连接名称最长 64 个字符":                  "Use 64 characters or fewer for the connection name.",
 	"主机只能填写域名或 IP 地址，端口请单独填写":        "Enter a hostname or IP address only. Enter the port separately.",
 	"端口范围为 1–65535":                  "Enter a port between 1 and 65535.",
