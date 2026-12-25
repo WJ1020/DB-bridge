@@ -1,0 +1,81 @@
+name: Release macOS
+
+# Publish only the reviewed Mac release. A regular branch push never uploads files.
+on:
+  push:
+    tags: ['v0.1.0']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Test and build both CPU architectures
+        env:
+          GOTOOLCHAIN: local
+          MACOSX_DEPLOYMENT_TARGET: '12.3'
+        run: |
+          go mod download
+          make check
+          bash build/macos/package.sh
+      - name: Check app version, signature, architectures and MCP
+        run: |
+          app="dist/DB Bridge.app"
+          bin="$app/Contents/MacOS/db-bridge"
+          test "$("$bin" --version)" = "DB Bridge ${GITHUB_REF_NAME#v}"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "${GITHUB_REF_NAME#v}"
+          lipo "$bin" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          python3 scripts/smoke.py "$bin"
+      - name: Package and verify disk image
+        run: |
+          bash build/macos/dmg.sh
+          cp "docs/releases/$GITHUB_REF_NAME.md" dist/notes.md
+          cd dist
+          shasum -a 256 DB-Bridge-macOS-universal.dmg > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-release
+          if-no-files-found: error
+          retention-days: 2
+          path: |
+            dist/DB-Bridge-macOS-universal.dmg
+            dist/SHA256SUMS
+            dist/notes.md
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-release
+      - name: Verify the upload
+        run: |
+          test "$(sha256sum DB-Bridge-macOS-universal.dmg)" = "$(cat SHA256SUMS)"
+          test -s notes.md
+      - name: Publish the Mac installer and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "DB Bridge $GITHUB_REF_NAME · macOS" \
+            --notes-file notes.md DB-Bridge-macOS-universal.dmg SHA256SUMS

@@ -12,6 +12,14 @@ Save each database profile once. If a password changes, update it in DB Bridge. 
 
 > Example prompt — “In the orders test database, check the columns of the orders table. Count yesterday’s orders by status and return only the totals.”
 
+## Install on macOS
+
+Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
+
+Open the DMG, drag **DB Bridge** to **Applications**, then eject the disk image and launch the app from Applications. Configure AI clients only after the move.
+
+This release is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer and you have verified and trust the source, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **Open Anyway** in Privacy & Security. Stop if macOS reports damage or malware, or if the checksum fails.
+
 ## Build from source
 
 Install Go 1.26, Node.js 22, npm, Python 3, Make and Bash. On macOS, install Xcode Command Line Tools. From the repository root, run `make check` and then choose `make macos`, `make windows` or `make linux`. See [build prerequisites](build.md) for platform dependencies. Output goes to `dist/`. Default macOS builds use an ad hoc signature and have no Apple notarization.

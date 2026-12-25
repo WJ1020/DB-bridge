@@ -1,10 +1,32 @@
 # 使用指南
 
-[返回首页](../README.md) · [客户端接入](#让-ai-客户端调用数据库) · [权限及数据流](#权限及数据流) · [MCP 工具](#mcp-工具)
+[返回首页](../README.md) · [Mac 安装](#在-mac-上安装) · [快速开始](#快速开始) · [客户端接入](#让-ai-客户端调用数据库) · [权限及数据流](#权限及数据流) · [MCP 工具](#mcp-工具)
+
+## 在 Mac 上安装
+
+需要 macOS 12.3 或更高版本。Apple 芯片和 Intel 机型使用同一个安装包。
+
+1. 在 [GitHub 发布页](https://github.com/WJ1020/DB-bridge/releases/tag/v0.1.0) 下载 [DB-Bridge-macOS-universal.dmg](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/DB-Bridge-macOS-universal.dmg) 和 [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/SHA256SUMS)。页面中的 Source code 压缩包供自行编译使用。
+2. 如果两个文件都保存在「下载」文件夹且未改名，打开终端执行下面的命令。预期输出为 `DB-Bridge-macOS-universal.dmg: OK`。若校验不符，请停止安装并核对下载来源。
+
+   ```sh
+   cd ~/Downloads && shasum -a 256 -c SHA256SUMS
+   ```
+
+3. 双击 DMG，把 **DB Bridge 拖到 Applications（应用程序）**。复制完成后推出磁盘映像，从「应用程序」打开 DB Bridge。请在移动完成后再配置 AI 客户端，避免客户端保存临时挂载路径。
+
+### 首次打开遇到提示
+
+此版本使用临时签名，没有 Apple Developer ID 签名，也未经过 Apple 公证。校验值仅用于确认文件与发布的版本一致。如果你已经核实来源并信任该版本，首次启动遇到「无法验证开发者」之类的提示，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445) 单独批准此应用。
+
+- macOS 13 及以上，在「系统设置 → 隐私与安全性」中找到 DB Bridge，点「仍要打开」并确认。
+- macOS 12，在「系统偏好设置 → 安全性与隐私 → 通用」中查找同一选项。
+
+遇到文件损坏或恶意软件警告时请停止安装。无需关闭系统安全检查。不希望手动批准时，可先审阅代码，再[自行构建](build.md)。
 
 ## 快速开始
 
-1. [从源码构建应用](build.md)后，把它放在长期使用的位置，再启动。macOS 推荐先把磁盘映像中的应用拖入「应用程序」。Windows 先完整解压。Linux 安装与架构匹配的 deb 软件包。
+1. 从「应用程序」启动 DB Bridge。Windows 和 Linux 用户可先[从源码构建应用](build.md)，再解压 Windows 压缩包或安装对应架构的 Linux deb 包。
 2. 在「数据库连接」中新建连接，填写连接名、主机、端口、用户名和密码。数据库名可选。建议使用独立只读账号并保持 TLS 开启。
 3. 确认要共享的连接后启用「允许 AI 访问」，保留只读并保存。新连接默认不共享，默认查询上限 500 行、超时 30 秒。
 4. 打开「AI 接入」，点击「检测本地 MCP」。显示 6 个工具说明本机服务能启动。此项不会连接数据库，也不检测其他应用。

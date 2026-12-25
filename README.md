@@ -2,7 +2,9 @@
 
 **让 AI 直接查询 MySQL 和 PostgreSQL，无需把数据库密码发给 AI。**
 
-macOS · Windows · Linux　｜　[使用指南](docs/guide.md) · [从源码构建](docs/build.md) · [English](docs/english.md) · [MIT](LICENSE)
+**[下载 Mac 版 · 通用 DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.1.0/DB-Bridge-macOS-universal.dmg)**　｜　[安装说明](docs/guide.md#在-mac-上安装) · [使用指南](docs/guide.md) · [从源码构建](docs/build.md) · [English](docs/english.md) · [MIT](LICENSE)
+
+适用于 macOS 12.3 及以上，支持 Apple 芯片和 Intel。此版本未经 Apple 公证，请先[核对来源和校验值](docs/guide.md#在-mac-上安装)。Windows 和 Linux 可从源码构建。
 
 ![AI 客户端通过本机 MCP 请求查库。DB Bridge 检查权限，用系统凭据库中的密码连接数据库，将查询结果返回给客户端。](docs/how-it-works.svg)
 
@@ -16,11 +18,12 @@ macOS · Windows · Linux　｜　[使用指南](docs/guide.md) · [从源码构
 
 ## 第一次使用
 
-1. [构建并启动 DB Bridge](docs/build.md)，新建连接「订单测试库」。[数据库名](docs/guide.md#一个连接访问多个数据库)可填一个、用逗号分隔多个，或留空使用账号有权访问的全部库。
-2. 测试通过后，打开「允许 AI 访问」，保留只读并保存。
-3. 在「AI 接入」中[配置你的客户端](docs/guide.md#让-ai-客户端调用数据库)，然后在 AI 对话里试试这句话。
+1. 打开 DMG，把 **DB Bridge 拖进「应用程序」**，推出磁盘映像，再从「应用程序」启动。
+2. 在「数据库连接」里新建连接，填写主机、端口和账号密码。[数据库名](docs/guide.md#一个连接访问多个数据库)可填一个、用逗号分隔多个，或留空使用账号有权访问的全部库。
+3. 测试通过后，打开「允许 AI 访问」，保留只读并保存。
+4. 在「AI 接入」中点击「检测本地 MCP」，确认发现 6 个工具。按[客户端指南](docs/guide.md#让-ai-客户端调用数据库)完成接入，重启 AI 客户端后新开对话。
 
-> 请用「订单测试库」连接查看 `sales` 库的 `orders` 表，按状态统计昨天的订单数。只返回各状态的数量，不要订单明细。
+> 请调用 db_bridge 的 list_connections，列出我已授权的连接。先不要查询业务数据。
 
 客户端需要支持本机 MCP（stdio）。DB Bridge 无需模型 API Key，也无需开放公网端口。
 
