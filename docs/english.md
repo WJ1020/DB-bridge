@@ -20,6 +20,12 @@ Open the DMG, drag **DB Bridge** to **Applications**, then eject the disk image 
 
 This release is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer and you have verified and trust the source, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **Open Anyway** in Privacy & Security. Stop if macOS reports damage or malware, or if the checksum fails.
 
+### If the desktop test works but your AI client reports a Keychain error
+
+An AI client can keep an older DB Bridge process running after the application is replaced. Wait for active tasks to finish, then quit the host application completely. For Codex inside ChatGPT, select ChatGPT and press **Command-Q**. For a terminal client, end the old session.
+
+Open the updated DB Bridge from Applications and test the saved connection **from the list**. Entering a password in the editor can skip a Keychain read. Reopen your AI app and verify that its MCP command points to the same installation. Ask it to list connections, then run `SELECT 1` on an authorized test database. Listing connections alone does not test credential access. Check the app identity before approving a [Keychain request](https://support.apple.com/guide/mac-help/kychn002/mac).
+
 ## Reach a database through SSH
 
 Turn on **SSH tunnel** for the profiles that need it. Direct connections continue to work alongside them.

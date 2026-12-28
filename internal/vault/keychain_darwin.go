@@ -51,19 +51,63 @@ static void clearString(char *value) {
 */
 import "C"
 
-import "unsafe"
+import (
+	"errors"
+	"unsafe"
+)
+
+var (
+	errInteraction = errors.New("当前进程无法显示钥匙串授权提示，请在 DB Bridge 的连接列表中测试后重试")
+	errAuth        = errors.New("钥匙串授权失败，请在 DB Bridge 的连接列表中测试并核对授权")
+	errCanceled    = errors.New("已取消钥匙串授权，请重试")
+	errUnavailable = errors.New("macOS 钥匙串服务不可用，请检查登录会话后重试")
+	errIdentity    = errors.New("macOS 无法验证应用身份，请核对安装来源和客户端路径，完全退出 DB Bridge 与 AI 客户端后重新打开")
+	errEntitlement = errors.New("应用缺少钥匙串访问权限，请检查应用签名和权限配置")
+	errKeychain    = errors.New("macOS 钥匙串操作失败，请稍后重试")
+)
+
+// Return only fixed, localizable messages. An authorization failure does not
+// establish that the keychain is locked or that an upgrade caused it.
+func keychainError(status C.OSStatus) error {
+	switch status {
+	case C.errSecSuccess:
+		return nil
+	case C.errSecItemNotFound:
+		return ErrMissing
+	case C.errSecInteractionNotAllowed:
+		return errInteraction
+	case C.errSecAuthFailed:
+		return errAuth
+	case C.errSecUserCanceled:
+		return errCanceled
+	case C.errSecNotAvailable:
+		return errUnavailable
+	case C.errSecMissingEntitlement:
+		return errEntitlement
+	case C.errSecCSBadObjectFormat, C.errSecCSBadMainExecutable, C.errSecCSReqFailed,
+		C.errSecCSGuestInvalid, C.errSecCSStaticCodeChanged, C.errSecCSStaticCodeNotFound,
+		C.errSecCSUnsigned, C.errSecCSSignatureFailed, C.errSecCSSignatureInvalid,
+		C.errSecCSSignatureNotVerifiable, C.errSecCSSignatureUntrusted:
+		return errIdentity
+	default:
+		return errKeychain
+	}
+}
+
+func keychainDeleteError(status C.OSStatus) error {
+	if status == C.errSecItemNotFound {
+		return nil
+	}
+	return keychainError(status)
+}
 
 func (System) Get(id string) (string, error) {
 	s, k := C.CString(service), C.CString(id)
 	defer C.free(unsafe.Pointer(s))
 	defer C.free(unsafe.Pointer(k))
 	var out *C.char
-	status := C.readItem(s, k, &out)
-	if status == C.errSecItemNotFound {
-		return "", ErrMissing
-	}
-	if status != C.errSecSuccess {
-		return "", ErrLocked
+	if err := keychainError(C.readItem(s, k, &out)); err != nil {
+		return "", err
 	}
 	defer C.clearString(out)
 	return C.GoString(out), nil
@@ -73,18 +117,11 @@ func (System) Set(id, value string) error {
 	defer C.free(unsafe.Pointer(s))
 	defer C.free(unsafe.Pointer(k))
 	defer C.clearString(v)
-	if C.writeItem(s, k, v) != C.errSecSuccess {
-		return ErrLocked
-	}
-	return nil
+	return keychainError(C.writeItem(s, k, v))
 }
 func (System) Delete(id string) error {
 	s, k := C.CString(service), C.CString(id)
 	defer C.free(unsafe.Pointer(s))
 	defer C.free(unsafe.Pointer(k))
-	status := C.removeItem(s, k)
-	if status != C.errSecSuccess && status != C.errSecItemNotFound {
-		return ErrLocked
-	}
-	return nil
+	return keychainDeleteError(C.removeItem(s, k))
 }

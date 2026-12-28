@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"os"
 	"time"
 
 	"dbbridge/internal/db"
@@ -62,6 +63,11 @@ func tool(name, help string) *mcp.Tool {
 }
 
 func New(repo repository, version string) *mcp.Server {
+	path, _ := os.Executable()
+	return newServer(repo, version, installationCheck(path))
+}
+
+func newServer(repo repository, version string, checkInstallation func() error) *mcp.Server {
 	lang := repo.Language()
 	publicError := func(err error) error {
 		if err == nil {
@@ -74,6 +80,9 @@ func New(repo repository, version string) *mcp.Server {
 	})
 	mcp.AddTool(s, tool("list_connections", lang.Text("查看允许 AI 访问的数据库连接和使用限制。", "List AI-enabled database profiles and limits.")), func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, catalog, error) {
 		out := catalog{Connections: []summary{}}
+		if err := checkInstallation(); err != nil {
+			return nil, out, publicError(err)
+		}
 		cs, err := repo.List()
 		if err != nil {
 			return nil, out, publicError(err)
@@ -95,6 +104,9 @@ func New(repo repository, version string) *mcp.Server {
 	// afresh on every request so changes take effect without restarting a client.
 	slots := make(chan struct{}, 4)
 	run := func(ctx context.Context, op, name, database, query, schema, table string) (*mcp.CallToolResult, db.Result, error) {
+		if err := checkInstallation(); err != nil {
+			return nil, db.Result{}, publicError(err)
+		}
 		select {
 		case slots <- struct{}{}:
 			defer func() { <-slots }()

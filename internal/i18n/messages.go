@@ -67,6 +67,13 @@ var english = map[string]string{
 	"SSH 转发失败，请检查数据库地址、端口及转发权限":             "SSH forwarding failed. Check the database address, port and forwarding permissions.",
 
 	// Local storage and credentials
+	"当前进程无法显示钥匙串授权提示，请在 DB Bridge 的连接列表中测试后重试":                  "The current process cannot show the Keychain prompt. Test the saved connection in DB Bridge, then try again.",
+	"钥匙串授权失败，请在 DB Bridge 的连接列表中测试并核对授权":                        "Keychain authorization failed. Test the saved connection in DB Bridge and review the authorization prompt.",
+	"已取消钥匙串授权，请重试":                                              "Keychain authorization was canceled. Try again.",
+	"macOS 钥匙串服务不可用，请检查登录会话后重试":                                 "macOS Keychain is unavailable. Check your login session and try again.",
+	"macOS 无法验证应用身份，请核对安装来源和客户端路径，完全退出 DB Bridge 与 AI 客户端后重新打开": "macOS could not verify the app identity. Check the installation source and the client’s configured path, then quit and reopen DB Bridge and your AI client.",
+	"应用缺少钥匙串访问权限，请检查应用签名和权限配置":                                  "The app lacks Keychain access. Check its code signature and entitlements.",
+	"macOS 钥匙串操作失败，请稍后重试":                                       "The macOS Keychain operation failed. Try again later.",
 	"无效的语言选项":                      "Invalid language selection.",
 	"无法保存语言设置，请稍后重试":               "Cannot save your language preference. Try again later.",
 	"连接不存在或未开放给 AI，请在桌面端检查":        "This connection is unavailable or disabled for AI. Check the desktop app.",
@@ -75,6 +82,10 @@ var english = map[string]string{
 	"系统凭据与本地配置未同步，请重新输入密码并保存":      "Stored credentials and local settings are out of sync. Re-enter the password and save.",
 	"未找到密码，请在桌面端重新输入并保存":           "No saved password found. Re-enter it in the desktop app and save.",
 	"无法访问系统凭据库，请解锁钥匙串或启动系统凭据服务后重试": "Cannot access the system credential store. Unlock the keychain or start the credential service and try again.",
+
+	// MCP process lifetime
+	"DB Bridge 程序已更换或移动。请完全退出并重新打开启动它的 AI 应用。若在 ChatGPT 中使用 Codex，请退出并重开 ChatGPT": "DB Bridge was replaced or moved. Quit and reopen the AI app that started it. If you use Codex inside ChatGPT, quit and reopen ChatGPT.",
+	"无法检查 DB Bridge 程序文件，请确认安装路径并重启 AI 应用":                                        "Cannot check the DB Bridge executable. Verify the installation path and restart your AI app.",
 
 	// MCP client configuration
 	"配置中已有不同的 db_bridge 服务，请检查原配置": "A different db_bridge server is already configured. Review the existing settings.",
