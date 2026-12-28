@@ -1,8 +1,27 @@
-# DB Bridge
+<h1 align="center"><img src="../site/assets/logo.svg" width="36" height="36" alt=""> DB Bridge</h1>
 
-[Website](https://wj1020.github.io/DB-bridge/?lang=en) · [中文](../README.md) · [MIT License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.txt)
+<p align="center">
+  <strong>Let AI query MySQL and PostgreSQL. Keep passwords on your computer.</strong><br>
+  Configure a connection once in the desktop app and share it with local MCP clients.
+</p>
 
-**Let your AI clients query MySQL and PostgreSQL without putting database passwords in chat or client configuration files.**
+<p align="center">
+  <a href="https://github.com/WJ1020/DB-bridge/releases/latest/download/DB-Bridge-macOS-universal.dmg"><strong>Download for Mac</strong></a> ·
+  <a href="https://wj1020.github.io/DB-bridge/?lang=en#preview">Interactive demo</a> ·
+  <a href="#english-quick-start">Quick start</a> ·
+  <a href="https://github.com/WJ1020/DB-bridge/releases/latest">Releases</a> ·
+  <a href="../README.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://wj1020.github.io/DB-bridge/?lang=en"><img src="media/connections-en.jpg" width="830" alt="Sample desktop profiles showing an SSH connection, read-only access and a local database with AI access disabled."></a>
+</p>
+
+<p align="center">
+  <sub>Sample data · <a href="https://wj1020.github.io/DB-bridge/?lang=en">Website</a> · <a href="../LICENSE">MIT License</a></sub>
+</p>
+
+The Mac download is **not notarized by Apple**. Check the [source and checksum](#install-on-macos) first. Windows and Linux users can [build from source](#build-from-source).
 
 ## What problem does it solve?
 
@@ -14,11 +33,34 @@ Save each database profile once. If a password changes, update it in DB Bridge. 
 
 ## Install on macOS
 
-Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
+Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/latest/download/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/latest/download/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
 
 Open the DMG, drag **DB Bridge** to **Applications**, then eject the disk image and launch the app from Applications. Configure AI clients only after the move.
 
 This release is ad hoc signed and has no Apple notarization. If macOS cannot verify the developer and you have verified and trust the source, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **Open Anyway** in Privacy & Security. Stop if macOS reports damage or malware, or if the checksum fails.
+
+## English quick start
+
+DB Bridge manages MySQL and PostgreSQL profiles and runs a local MCP server over stdio. Place the app in a stable location before configuring any clients. Choose **English**, **简体中文**, or **System default** in the sidebar. The default follows the system language.
+
+1. Use a dedicated read-only account and name a specific test database. A blank name includes [every accessible database](#database-selection). Test the connection, enable read-only AI access and save.
+2. Open **AI clients** and run **Test local MCP**. This checks the six tools without contacting a database.
+3. Review and confirm registration for Qwen Code, Codex, Cursor or Claude Desktop (macOS and Windows only). For Doubao Work, DeepSeek Harness or QwenWork, select the client to see the manual setup instructions.
+4. Restart your client. In a new chat, ask it to list the shared profiles.
+
+```text
+Call list_connections on db_bridge. Show the authorized connections without querying business data.
+```
+
+Replace “Orders” with your test profile to check database access.
+
+```text
+Run SELECT 1 on the Orders test connection. If multiple databases are available, list them and ask me to choose one first.
+```
+
+The service name is `db_bridge`. Use the absolute executable path displayed by the app and the single argument `--mcp`. A local stdio-capable host is required. Cloud chat pages that accept only remote endpoints cannot launch this executable. No model API key is required in DB Bridge.
+
+Passwords stay in the OS credential store. Other connection details and activity metadata are stored locally. **All local clients running the service as this user share enabled profiles**. Results are unmasked and may be sent to the AI provider. Limit access with database grants. Explicitly enabling writes allows immediate INSERT, UPDATE and DELETE without individual confirmation. Turn off AI access on the profile to revoke subsequent calls.
 
 ### If the desktop test works but your AI client reports a Keychain error
 
@@ -29,6 +71,8 @@ Open the updated DB Bridge from Applications and test the saved connection **fro
 ### Project information and feedback
 
 Select **View details** in the sidebar to open the [project overview](https://github.com/WJ1020/DB-bridge/blob/main/README.md) in your default browser. **Report an issue** opens a [new GitHub issue](https://github.com/WJ1020/DB-bridge/issues/new) for you to review and submit. No logs or connection details are attached. Issues are public. Leave out hostnames, passwords, private keys and business data.
+
+[Report a bug](https://github.com/WJ1020/DB-bridge/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/WJ1020/DB-bridge/issues/new?template=feature_request.yml) · [Contribute](../CONTRIBUTING.md#contributing) · [Third-party notices](../THIRD_PARTY_NOTICES.txt)
 
 ## Reach a database through SSH
 
@@ -50,13 +94,3 @@ Install Go 1.26, Node.js 22, npm, Python 3, Make and Bash. On macOS, install Xco
 Enter one database to use it by default, or enter a comma-separated list such as `sales, reports`. Leave the field empty to include **all databases accessible to the account**, including future grants. Quote names that contain commas. Testing checks each listed database or tests catalog discovery for an empty field.
 
 For multiple or unrestricted databases, call `list_databases` first, then pass an explicit `database` to each request. PostgreSQL's `schema` selects a namespace within that database. If PostgreSQL cannot open a default discovery database, pass an accessible `database` to `list_databases`. Enforce isolation through database grants, especially for indirect access through views and functions.
-
-## English quick start
-
-DB Bridge manages MySQL and PostgreSQL profiles and runs a local MCP server over stdio. Place the app in a stable location before configuring any clients. Choose **English**, **简体中文**, or **System default** in the sidebar. The default follows the system language.
-
-Create a profile with a dedicated read-only account, test it, allow AI access and save. Open **AI clients** and run **Test local MCP**. This checks the six local tools without contacting a database. Choose Doubao Work, DeepSeek Harness or QwenWork for setup instructions, or review and confirm registration for Qwen Code, Codex, Cursor or Claude Desktop. Restart the client and ask it to call `list_connections`, then run `SELECT 1` on the selected profile.
-
-The service name is `db_bridge`. Use the absolute executable path displayed by the app and the single argument `--mcp`. A local stdio-capable host is required. Cloud chat pages that accept only remote endpoints cannot launch this executable. No model API key is required in DB Bridge.
-
-Passwords stay in the OS credential store. Other connection details and activity metadata are stored locally. **All local clients running the service as this user share enabled profiles**. Results are unmasked and may be sent to the AI provider. Limit access with database grants. Explicitly enabling writes allows immediate INSERT, UPDATE and DELETE without individual confirmation. Turn off AI access on the profile to revoke subsequent calls.

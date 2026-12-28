@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安装与接入指南 / Setup guides
+    url: https://wj1020.github.io/DB-bridge/#start
+    about: 查看安装、SSH 隧道与客户端配置说明。 / Install the app, configure SSH and connect AI clients.
+  - name: 最新版本 / Latest release
+    url: https://github.com/WJ1020/DB-bridge/releases/latest
+    about: 下载 Mac 安装包与校验文件。 / Download the Mac installer and checksums.

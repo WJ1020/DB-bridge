@@ -1,0 +1,31 @@
+name: 功能建议 / Feature request
+description: 分享一个使用场景或改进想法。 / Suggest a feature or improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **这里的内容会公开。** 请用虚构示例，勿提交密码、密钥、主机名、业务数据，或含敏感信息的日志、截图和配置文件。
+
+        **Issues are public.** Use fictional examples. Keep passwords, keys, hostnames and business data private. Omit logs, screenshots and configuration files that contain sensitive information.
+  - type: textarea
+    id: goal
+    attributes:
+      label: 你想用 DB Bridge 做什么？ / What would you like to do?
+      description: |
+        说说你的使用场景，以及现在哪一步不方便。
+
+        Tell us about your workflow and where you get stuck.
+      placeholder: |
+        我同时使用两个 AI 客户端，希望分别指定它们能访问的连接。
+        I use two AI clients and want to choose which connections each can access.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 有什么改进想法？ / How could we improve it?
+      description: |
+        如果已有想法，可以描述理想的操作方式或目前的替代办法。
+
+        If you have an idea, describe how it could work or share your current workaround.

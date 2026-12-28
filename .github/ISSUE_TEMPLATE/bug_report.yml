@@ -1,0 +1,34 @@
+name: 报告问题 / Bug report
+description: 告诉我们哪里出了问题。 / Tell us what went wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **这里的内容会公开。** 请勿提交密码、密钥、主机名、业务数据，或含敏感信息的日志、截图和配置文件。
+
+        **Issues are public.** Keep passwords, keys, hostnames and business data private. Omit logs, screenshots and configuration files that contain sensitive information.
+
+        [使用指南](https://github.com/WJ1020/DB-bridge/blob/main/docs/guide.md) · [English guide](https://github.com/WJ1020/DB-bridge/blob/main/docs/english.md)
+  - type: textarea
+    id: problem
+    attributes:
+      label: 遇到了什么问题？ / What went wrong?
+      description: |
+        简述操作步骤、预期和实际结果。如有报错，只需摘录去除敏感信息后的提示。
+
+        What did you try, what did you expect, and what happened? A short, redacted error message can help.
+      placeholder: |
+        升级后，连接列表里的测试成功，但 Codex 执行 SELECT 1 时提示无法访问钥匙串。
+        After upgrading, the saved connection tests successfully, but Codex reports a Keychain error when running SELECT 1.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境 / Environment
+      description: |
+        如果方便，请写下 DB Bridge 和系统版本，以及相关客户端、数据库类型和连接方式。
+
+        If known, include the DB Bridge and OS versions, client, database engine and connection method.
+      placeholder: DB Bridge 0.2.1 · macOS 15 · Codex · PostgreSQL · SSH
