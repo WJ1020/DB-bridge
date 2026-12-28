@@ -26,6 +26,10 @@ An AI client can keep an older DB Bridge process running after the application i
 
 Open the updated DB Bridge from Applications and test the saved connection **from the list**. Entering a password in the editor can skip a Keychain read. Reopen your AI app and verify that its MCP command points to the same installation. Ask it to list connections, then run `SELECT 1` on an authorized test database. Listing connections alone does not test credential access. Check the app identity before approving a [Keychain request](https://support.apple.com/guide/mac-help/kychn002/mac).
 
+### Project information and feedback
+
+Select **View details** in the sidebar to open the [project overview](https://github.com/WJ1020/DB-bridge/blob/main/README.md) in your default browser. **Report an issue** opens a [new GitHub issue](https://github.com/WJ1020/DB-bridge/issues/new) for you to review and submit. No logs or connection details are attached. Issues are public. Leave out hostnames, passwords, private keys and business data.
+
 ## Reach a database through SSH
 
 Turn on **SSH tunnel** for the profiles that need it. Direct connections continue to work alongside them.

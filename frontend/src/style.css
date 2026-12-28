@@ -73,7 +73,7 @@ h2 { font-size:18px }
 p { font-size:13px; color:var(--muted) }
 aside {
   display:flex; flex-flow:column; width:clamp(182px,21vw,220px); flex-shrink:0;
-  padding:30px 14px 20px; background:var(--side); border-right:1px solid var(--line)
+  padding:30px 14px 20px; background:var(--side); border-right:1px solid var(--line); overflow-y:auto
 }
 .brand { padding:0 9px; color:var(--ink); font-weight:680; font-size:19px; letter-spacing:-.6px; gap:10px }
 .brand img { width:34px; height:34px }

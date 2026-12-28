@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import {
   Database, Cable, History, Plus, RefreshCw, ShieldCheck, ArrowRight, CheckCircle2, X, CircleAlert,
   PlugZap, Trash2, Pencil, Search,
-  LoaderCircle, Languages
+  LoaderCircle, Languages, ChevronDown
 } from 'lucide-vue-next'
 import { call, defaults, engineName, message } from './api'
 import { formatDatabases } from './databases'
@@ -12,6 +12,7 @@ import BridgeArt from './BridgeArt.vue'
 import ConnectionEditor from './ConnectionEditor.vue'
 import ClientSetup from './ClientSetup.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import ProjectLinks from './ProjectLinks.vue'
 import logo from '../logo.svg'
 
 const pages = computed(() => [
@@ -153,6 +154,7 @@ onUnmounted(() => { clearTimeout(timer); window.removeEventListener('keydown', k
         @click="switchPage(i)" :disabled="!!busy"><component :is="p.icon"/>{{ p.title }}</button>
     </nav>
     <div class="grow"/>
+    <ProjectLinks/>
     <label class="language" :title="t('language')">
       <Languages aria-hidden="true"/>
       <select :aria-label="t('language')" :value="preference" :disabled="!!busy" @change="changeLanguage">

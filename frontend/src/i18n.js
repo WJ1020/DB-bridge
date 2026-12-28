@@ -16,6 +16,11 @@ applyLanguage({ preference: preference.value, locale: locale.value })
 const messages = {
   language: ['界面语言', 'Language'],
   automatic: ['跟随系统', 'System default'],
+  projectDetails: ['查看详情', 'View details'],
+  projectDetailsHint: ['在浏览器中查看 GitHub 项目介绍和使用指南', 'Open the project overview and user guide on GitHub'],
+  reportIssue: ['反馈异常', 'Report an issue'],
+  reportIssueHint: ['在 GitHub 新建公开 Issue，请勿填写密码、私钥或业务数据', 'Open a public GitHub issue. Leave out passwords, private keys and business data.'],
+  projectOpenFailed: ['无法打开浏览器，请在 GitHub 搜索 WJ1020/DB-bridge。', 'Could not open the browser. Search GitHub for WJ1020/DB-bridge.'],
   connections: ['数据库连接', 'Connections'],
   connectionsHint: ['管理 MySQL 和 PostgreSQL 连接，设置 AI 访问权限。', 'Manage MySQL and PostgreSQL connections and AI access.'],
   clients: ['AI 接入', 'AI clients'],

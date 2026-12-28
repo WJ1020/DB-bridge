@@ -20,7 +20,7 @@ import (
 // arbitrary command execution or generic file access is bound to JavaScript.
 func TestDesktopBindings(t *testing.T) {
 	typ := reflect.TypeOf(&App{})
-	names := []string{"ChooseSSHKey", "Clients", "CopyText", "DeleteConnection", "Language", "ListActivity", "ListConnections", "SSHHostFingerprint", "SaveConnection", "SetClient", "SetLanguage", "TestConnection", "TestMCP"}
+	names := []string{"ChooseSSHKey", "Clients", "CopyText", "DeleteConnection", "Language", "ListActivity", "ListConnections", "OpenProjectPage", "SSHHostFingerprint", "SaveConnection", "SetClient", "SetLanguage", "TestConnection", "TestMCP"}
 	if typ.NumMethod() != len(names) {
 		t.Fatal("review new desktop bindings")
 	}

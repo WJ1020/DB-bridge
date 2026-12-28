@@ -83,6 +83,10 @@ var english = map[string]string{
 	"未找到密码，请在桌面端重新输入并保存":           "No saved password found. Re-enter it in the desktop app and save.",
 	"无法访问系统凭据库，请解锁钥匙串或启动系统凭据服务后重试": "Cannot access the system credential store. Unlock the keychain or start the credential service and try again.",
 
+	// Desktop project links
+	"不支持的项目页面":           "Unsupported project page.",
+	"无法在默认浏览器中打开 GitHub": "Could not open GitHub in the default browser.",
+
 	// MCP process lifetime
 	"DB Bridge 程序已更换或移动。请完全退出并重新打开启动它的 AI 应用。若在 ChatGPT 中使用 Codex，请退出并重开 ChatGPT": "DB Bridge was replaced or moved. Quit and reopen the AI app that started it. If you use Codex inside ChatGPT, quit and reopen ChatGPT.",
 	"无法检查 DB Bridge 程序文件，请确认安装路径并重启 AI 应用":                                        "Cannot check the DB Bridge executable. Verify the installation path and restart your AI app.",
