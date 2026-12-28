@@ -1,6 +1,6 @@
 # DB Bridge
 
-[中文](../README.md) · [MIT License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.txt)
+[Website](https://wj1020.github.io/DB-bridge/?lang=en) · [中文](../README.md) · [MIT License](../LICENSE) · [Third-party notices](../THIRD_PARTY_NOTICES.txt)
 
 **Let your AI clients query MySQL and PostgreSQL without putting database passwords in chat or client configuration files.**
 
