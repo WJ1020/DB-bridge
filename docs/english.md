@@ -14,7 +14,7 @@ Save each database profile once. If a password changes, update it in DB Bridge. 
 
 ## Install on macOS
 
-Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
+Download the [universal DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/DB-Bridge-macOS-universal.dmg) and [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/SHA256SUMS) for Intel or Apple silicon on macOS 12.3 or later. If both files are in Downloads, run `cd ~/Downloads && shasum -a 256 -c SHA256SUMS`. Check for `OK` before continuing.
 
 Open the DMG, drag **DB Bridge** to **Applications**, then eject the disk image and launch the app from Applications. Configure AI clients only after the move.
 

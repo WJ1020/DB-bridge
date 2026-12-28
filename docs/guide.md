@@ -6,7 +6,7 @@
 
 需要 macOS 12.3 或更高版本。Apple 芯片和 Intel 机型使用同一个安装包。
 
-1. 在 [GitHub 发布页](https://github.com/WJ1020/DB-bridge/releases/tag/v0.2.0) 下载 [DB-Bridge-macOS-universal.dmg](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/DB-Bridge-macOS-universal.dmg) 和 [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/SHA256SUMS)。页面中的 Source code 压缩包供自行编译使用。
+1. 在 [GitHub 发布页](https://github.com/WJ1020/DB-bridge/releases/tag/v0.2.1) 下载 [DB-Bridge-macOS-universal.dmg](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/DB-Bridge-macOS-universal.dmg) 和 [SHA256SUMS](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/SHA256SUMS)。页面中的 Source code 压缩包供自行编译使用。
 2. 如果两个文件都保存在「下载」文件夹且未改名，打开终端执行下面的命令。预期输出为 `DB-Bridge-macOS-universal.dmg: OK`。若校验不符，请停止安装并核对下载来源。
 
    ```sh

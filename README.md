@@ -2,7 +2,7 @@
 
 **让 AI 直接查询 MySQL 和 PostgreSQL，无需把数据库密码发给 AI。**
 
-**[下载 Mac 版 · 通用 DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.0/DB-Bridge-macOS-universal.dmg)**　｜　[安装说明](docs/guide.md#在-mac-上安装) · [使用指南](docs/guide.md) · [从源码构建](docs/build.md) · [English](docs/english.md) · [MIT](LICENSE)
+**[下载 Mac 版 · 通用 DMG](https://github.com/WJ1020/DB-bridge/releases/download/v0.2.1/DB-Bridge-macOS-universal.dmg)**　｜　[安装说明](docs/guide.md#在-mac-上安装) · [使用指南](docs/guide.md) · [从源码构建](docs/build.md) · [English](docs/english.md) · [MIT](LICENSE)
 
 适用于 macOS 12.3 及以上，支持 Apple 芯片和 Intel。此版本未经 Apple 公证，请先[核对来源和校验值](docs/guide.md#在-mac-上安装)。Windows 和 Linux 可从源码构建。
 
